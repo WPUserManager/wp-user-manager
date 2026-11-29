@@ -17,7 +17,14 @@ on:
   # Release runs this before it deploys.
   workflow_call:
   # A full run on any branch, e.g. develop after a merge: gh workflow run e2e.yml --ref develop
+  # Against a WordPress pre-release, before bumping Tested up to:
+  # gh workflow run e2e.yml --ref develop -f core=https://wordpress.org/wordpress-7.2-RC3.zip
   workflow_dispatch:
+    inputs:
+      core:
+        description: 'WordPress to test against: a zip URL or any wp-env core source. Empty means the latest release.'
+        required: false
+        default: ''
 
 concurrency:
   # Its own group: inside a reusable workflow github.workflow is the caller's name, so
@@ -93,8 +100,14 @@ jobs:
       - name: Ensure mu-plugins directory exists
         run: mkdir -p tests/mu-plugins
 
-      - name: Set wp-env PHP version
-        run: echo '{"phpVersion":"${{ matrix.php }}"}' > .wp-env.override.json
+      - name: Set wp-env PHP and WordPress versions
+        env:
+          PHP_VERSION: ${{ matrix.php }}
+          WP_CORE: ${{ inputs.core }}
+        run: |
+          jq -n --arg php "$PHP_VERSION" --arg core "$WP_CORE" \
+            '{phpVersion: $php} + (if $core == "" then {} else {core: $core} end)' > .wp-env.override.json
+          cat .wp-env.override.json
 
       - name: Install Stripe CLI
         if: env.STRIPE_SECRET_KEY != ''
