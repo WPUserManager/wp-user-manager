@@ -1,4 +1,4 @@
-/*! WP User Manager - v2.10.6
+/*! WP User Manager - v2.10.7
  * https://wpusermanager.com
  * Copyright (c) 2026; * Licensed GPLv2+ */
 jQuery( function( $ ) {
@@ -257,27 +257,27 @@ jQuery( function( $ ) {
 
 		this.hasValue = function(rule){
 			var value = this.getValue(rule);
-			return $.isArray(value) ? value.length : value && $.trim(value) !== '';
+			return Array.isArray(value) ? value.length : value && String(value).trim() !== '';
 		}
 
 		this.hasNoValue = function(rule){
 			var value = this.getValue(rule);
-			return $.isArray(value) ? !value.length : !value || value === '';
+			return Array.isArray(value) ? !value.length : !value || value === '';
 		}
 
 		this.valueContains = function(rule){
 			var value = this.getValue(rule);
-			return $.isArray(value) ? value.includes(rule.value) : value && value.toLowerCase().indexOf(rule.value.toLowerCase())  > -1;
+			return Array.isArray(value) ? value.includes(rule.value) : value && value.toLowerCase().indexOf(rule.value.toLowerCase())  > -1;
 		}
 
 		this.valueEquals = function(rule){
 			var value = this.getValue(rule);
-			return $.isArray(value) ? value.includes(rule.value) : value && value.toLowerCase() === rule.value.toLowerCase();
+			return Array.isArray(value) ? value.includes(rule.value) : value && value.toLowerCase() === rule.value.toLowerCase();
 		}
 
 		this.valueNotEquals = function(rule){
 			var value = this.getValue(rule);
-			return $.isArray(value) ? !value.includes(rule.value) : value && value.toLowerCase() !== rule.value.toLowerCase();
+			return Array.isArray(value) ? !value.includes(rule.value) : value && value.toLowerCase() !== rule.value.toLowerCase();
 		}
 
 		this.valueGreater = function(rule){
