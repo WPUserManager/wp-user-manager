@@ -1216,7 +1216,85 @@ function wpum_members_can_view_profiles( $user_id ) {
 }
 
 /**
- * Gets a list of users orderded by most recent registration date.
+ * Whether a user has hidden their profile from the current visitor, with the
+ * "Hide profile from guests" or "Hide profile from members" privacy setting.
+ * Users always see their own profile, and so do administrators.
+ *
+ * @param int $user_id
+ *
+ * @return bool
+ */
+function wpum_is_profile_hidden_from_current_user( $user_id ) {
+	$user_id = absint( $user_id );
+
+	if ( ! $user_id || get_current_user_id() === $user_id || current_user_can( 'manage_options' ) ) {
+		return false;
+	}
+
+	$setting = is_user_logged_in() ? 'hide_profile_members' : 'hide_profile_guests';
+
+	return (bool) \WPUM\carbon_get_user_meta( $user_id, $setting );
+}
+
+/**
+ * IDs of the users who have hidden their profile from the current visitor.
+ *
+ * @return int[]
+ */
+function wpum_get_users_hidden_from_current_user() {
+	if ( current_user_can( 'manage_options' ) ) {
+		return array();
+	}
+
+	// meta_key rather than meta_query: Carbon Fields rewrites meta_query keys on pre_get_users.
+	$user_ids = get_users(
+		array(
+			'fields'       => 'ID',
+			'meta_key'     => is_user_logged_in() ? '_hide_profile_members' : '_hide_profile_guests', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'meta_value'   => '', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+			'meta_compare' => '!=',
+			'exclude'      => array( get_current_user_id() ),
+		)
+	);
+
+	return array_map( 'absint', $user_ids );
+}
+
+/**
+ * Encodes square brackets in HTML so WordPress doesn't run them as shortcodes when
+ * the HTML ends up in post content before do_shortcode runs on it, as Elementor
+ * widget output does. The browser decodes the entities in text and attribute values.
+ * Script and style contents are left as they are, because entities are not decoded there.
+ *
+ * @param string $output HTML.
+ *
+ * @return string
+ */
+function wpum_escape_shortcode_brackets( $output ) {
+	if ( ! is_string( $output ) || ( false === strpos( $output, '[' ) && false === strpos( $output, ']' ) ) ) {
+		return $output;
+	}
+
+	$parts = preg_split( '#(<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>)#is', $output, -1, PREG_SPLIT_DELIM_CAPTURE );
+
+	if ( false === $parts ) {
+		return str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $output );
+	}
+
+	foreach ( $parts as $i => $part ) {
+		if ( 1 === $i % 2 ) {
+			continue;
+		}
+
+		$parts[ $i ] = str_replace( array( '[', ']' ), array( '&#91;', '&#93;' ), $part );
+	}
+
+	return implode( '', $parts );
+}
+
+/**
+ * Gets a list of users orderded by most recent registration date, leaving out
+ * users who have hidden their profile from the current visitor.
  *
  * @param int $amount amount of users to load.
  *
@@ -1228,6 +1306,7 @@ function wpum_get_recent_users( $amount ) {
 		'number'  => $amount,
 		'order'   => 'DESC',
 		'orderby' => 'registered',
+		'exclude' => wpum_get_users_hidden_from_current_user(),
 	);
 
 	// The Query
