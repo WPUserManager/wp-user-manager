@@ -207,6 +207,7 @@ class BlocksTest extends WPUMTestCase {
 			self::factory()->post->create(
 				array(
 					'post_content' => '<!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>PLAIN-GROUP</p><!-- /wp:paragraph --></div><!-- /wp:group -->',
+					'post_excerpt' => '',
 					'post_status'  => 'publish',
 				)
 			)

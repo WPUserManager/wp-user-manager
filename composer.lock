@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9263a09f473273e1c7f02cc7468d67c1",
+    "content-hash": "40dd3de677397f72abf442c8ef7ccc23",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1506,12 +1506,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "0524f32c582e3eb47a4721aa124abc9cf8bcc26c"
+                "reference": "ad6f3de4173f3e9681d4b8ed0298039c2df8c63e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/0524f32c582e3eb47a4721aa124abc9cf8bcc26c",
-                "reference": "0524f32c582e3eb47a4721aa124abc9cf8bcc26c",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/ad6f3de4173f3e9681d4b8ed0298039c2df8c63e",
+                "reference": "ad6f3de4173f3e9681d4b8ed0298039c2df8c63e",
                 "shasum": ""
             },
             "require": {
@@ -1546,7 +1546,7 @@
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
                 "source": "https://github.com/WPUserManager/wpum-blocks/tree/fix/restricted-blocks-in-excerpts"
             },
-            "time": "2026-12-01T21:20:11+00:00"
+            "time": "2026-12-01T21:25:44+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
