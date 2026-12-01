@@ -132,4 +132,115 @@ class BlocksTest extends WPUMTestCase {
 
 		$this->assertSame( '', $blocks->maybe_restrict_content( 'Editors only', $block ) );
 	}
+
+	/**
+	 * A post whose automatic excerpt would include restricted Group and Columns content.
+	 *
+	 * @param string $excerpt Hand-written excerpt.
+	 *
+	 * @return WP_Post
+	 */
+	protected function create_restricted_post( $excerpt = '' ) {
+		$content = '<!-- wp:paragraph --><p>PUBLIC-TOP</p><!-- /wp:paragraph -->'
+			. '<!-- wp:group {"wpum_restrict_state":"in","wpum_restrict_show_message":false} --><div class="wp-block-group"><!-- wp:paragraph --><p>SECRET-LOGGEDIN</p><!-- /wp:paragraph --></div><!-- /wp:group -->'
+			. '<!-- wp:group {"wpum_restrict_type":"wpum_restrict_type_role","wpum_restrict_roles":["administrator"]} --><div class="wp-block-group"><!-- wp:paragraph --><p>SECRET-ADMIN</p><!-- /wp:paragraph --></div><!-- /wp:group -->'
+			. '<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column"><!-- wp:paragraph --><p>PUBLIC-COLUMN</p><!-- /wp:paragraph --></div><!-- /wp:column -->'
+			. '<!-- wp:column {"wpum_restrict_state":"in"} --><div class="wp-block-column"><!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>SECRET-COLUMN</p><!-- /wp:paragraph --></div><!-- /wp:group --></div><!-- /wp:column --></div><!-- /wp:columns -->';
+
+		return get_post(
+			self::factory()->post->create(
+				array(
+					'post_content' => $content,
+					'post_excerpt' => $excerpt,
+					'post_status'  => 'publish',
+				)
+			)
+		);
+	}
+
+	protected function assert_no_secrets( $text ) {
+		$this->assertStringNotContainsString( 'SECRET-LOGGEDIN', $text );
+		$this->assertStringNotContainsString( 'SECRET-ADMIN', $text );
+		$this->assertStringNotContainsString( 'SECRET-COLUMN', $text );
+	}
+
+	public function test_automatic_excerpt_leaves_out_restricted_blocks_for_visitors() {
+		$post = $this->create_restricted_post();
+
+		$excerpt = get_the_excerpt( $post );
+
+		$this->assert_no_secrets( $excerpt );
+		$this->assertStringContainsString( 'PUBLIC-TOP', $excerpt );
+		$this->assertStringContainsString( 'PUBLIC-COLUMN', $excerpt );
+	}
+
+	public function test_automatic_excerpt_leaves_out_role_restricted_blocks_for_subscribers() {
+		$post = $this->create_restricted_post();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$excerpt = get_the_excerpt( $post );
+
+		$this->assertStringContainsString( 'SECRET-LOGGEDIN', $excerpt );
+		$this->assertStringContainsString( 'SECRET-COLUMN', $excerpt );
+		$this->assertStringNotContainsString( 'SECRET-ADMIN', $excerpt );
+	}
+
+	public function test_automatic_excerpt_includes_blocks_the_user_can_see() {
+		$post = $this->create_restricted_post();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$excerpt = get_the_excerpt( $post );
+
+		$this->assertStringContainsString( 'SECRET-LOGGEDIN', $excerpt );
+		$this->assertStringContainsString( 'SECRET-ADMIN', $excerpt );
+		$this->assertStringContainsString( 'SECRET-COLUMN', $excerpt );
+	}
+
+	public function test_hand_written_excerpt_is_unchanged() {
+		$post = $this->create_restricted_post( 'Written by the author' );
+
+		$this->assertSame( 'Written by the author', get_the_excerpt( $post ) );
+	}
+
+	public function test_post_without_restrictions_keeps_core_excerpt() {
+		$post = get_post(
+			self::factory()->post->create(
+				array(
+					'post_content' => '<!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>PLAIN-GROUP</p><!-- /wp:paragraph --></div><!-- /wp:group -->',
+					'post_status'  => 'publish',
+				)
+			)
+		);
+
+		$this->assertStringContainsString( 'PLAIN-GROUP', get_the_excerpt( $post ) );
+	}
+
+	public function test_rest_api_excerpt_leaves_out_restricted_blocks_for_visitors() {
+		$post = $this->create_restricted_post();
+
+		$response = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post->ID ) );
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assert_no_secrets( $data['excerpt']['rendered'] );
+		$this->assert_no_secrets( $data['content']['rendered'] );
+		$this->assertStringContainsString( 'PUBLIC-TOP', $data['excerpt']['rendered'] );
+
+		$response = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts' ) );
+		foreach ( $response->get_data() as $item ) {
+			$this->assert_no_secrets( $item['excerpt']['rendered'] );
+		}
+	}
+
+	public function test_feed_excerpt_leaves_out_restricted_blocks_for_visitors() {
+		$GLOBALS['post'] = $this->create_restricted_post();
+		setup_postdata( $GLOBALS['post'] );
+
+		ob_start();
+		the_excerpt_rss();
+		$feed = ob_get_clean();
+
+		$this->assert_no_secrets( $feed );
+		$this->assertStringContainsString( 'PUBLIC-TOP', $feed );
+	}
 }
