@@ -8,7 +8,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.7
+Stable Tag: 2.10.8
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -170,6 +170,13 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.8 (2nd December 2026) =
+
+- Security: Restricted blocks inside Group and Columns blocks are left out of the post's automatic excerpt, used by the REST API, feeds and search results (thanks to Filip Kowalski for responsible disclosure)
+- Security: Elementor widget output is never run as shortcodes, and the profile card and recently registered shortcodes respect hidden profiles (thanks to 0xbaaba for responsible disclosure)
+- Fix: A PHP error in conditional logic when a form is submitted without field data
+- Fix: Front-end conditional logic no longer uses jQuery functions removed in jQuery 4
 
 = 2.10.7 (24th November 2026) =
 
