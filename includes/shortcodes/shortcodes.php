@@ -685,7 +685,9 @@ function wpum_profile_card( $atts, $content = null ) { // phpcs:ignore Generic.C
 		$user_id = get_current_user_id();
 	}
 
-	if ( empty( $user_id ) ) {
+	if ( empty( $user_id ) || ! get_userdata( $user_id ) || wpum_is_profile_hidden_from_current_user( $user_id ) ) {
+		ob_end_clean();
+
 		return '';
 	}
 
