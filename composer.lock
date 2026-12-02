@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "38b6bf4060ff0ca50497f5a33388e43d",
+    "content-hash": "f3efe9518af94f1f50d4c69fc2a6accd",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1502,16 +1502,16 @@
         },
         {
             "name": "wp-user-manager/wpum-blocks",
-            "version": "1.17",
+            "version": "1.18",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "d644380ef8e2f9665eb8b97e4dedfd9a9efe55fb"
+                "reference": "07d1dc143832a8945eb65a7f3accbee048e494b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/d644380ef8e2f9665eb8b97e4dedfd9a9efe55fb",
-                "reference": "d644380ef8e2f9665eb8b97e4dedfd9a9efe55fb",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/07d1dc143832a8945eb65a7f3accbee048e494b7",
+                "reference": "07d1dc143832a8945eb65a7f3accbee048e494b7",
                 "shasum": ""
             },
             "require": {
@@ -1544,9 +1544,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
-                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.17"
+                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.18"
             },
-            "time": "2026-11-24T09:07:19+00:00"
+            "time": "2026-12-02T09:59:43+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
