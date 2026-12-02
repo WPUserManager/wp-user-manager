@@ -1202,6 +1202,11 @@ add_action( 'wpum_after_user_update', 'wpum_flush_user_object_cache', 100, 3 );
  * @param object $data
  */
 function wpum_field_conditional_logic_rules( $data ) {
+	// Theme overrides of templates from before 2.6 fire the form hooks without $data.
+	if ( ! is_object( $data ) || ! isset( $data->fields ) || ! is_array( $data->fields ) ) {
+		return;
+	}
+
 	$rulesets = apply_filters( 'wpum_field_conditional_logic_rules', array(), $data );
 
 	if ( empty( $rulesets ) ) {

@@ -105,13 +105,17 @@ abstract class WPUM_Elementor_Widget extends \Elementor\Widget_Base {
 	 * Render shortcode output on the frontend.
 	 *
 	 * Written in PHP and used to generate the final HTML.
+	 *
+	 * Elementor puts widget output into the post content before WordPress runs
+	 * shortcodes on it, so square brackets in the output, such as text from a
+	 * user's profile, are encoded so they display as typed rather than run.
 	 */
 	protected function render() {
 		$output = do_shortcode( shortcode_unautop( $this->generate_shortcode_string() ) );
 		if ( is_admin() ) {
 			$output = preg_replace( "/<form action=([\"'])(.*?)\"/", '<form action="javascript:void(0);"', $output );
 		}
-		echo $output; // phpcs:ignore
+		echo wpum_escape_shortcode_brackets( $output ); // phpcs:ignore
 	}
 
 	/**
