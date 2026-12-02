@@ -82,14 +82,16 @@ class FieldUpdateServiceTest extends WPUMTestCase {
 
 		$result = wpum_update_field_settings( $field_id, array(
 			'field_title'       => '<b>Job title</b>',
-			'field_description' => 'Your <em>role</em><script>x</script>',
+			// The script element is empty: WordPress 7.2 drops the text inside one
+			// when it sanitises, while earlier versions keep it.
+			'field_description' => 'Your <em>role</em><script></script>',
 		) );
 
 		$field = new WPUM_Field( $field_id );
 		$this->assertTrue( $result );
 		$this->assertSame( 'Job title', $field->get_name() );
 		// The field model strips tags from the description column when it saves.
-		$this->assertSame( 'Your rolex', $field->get_description() );
+		$this->assertSame( 'Your role', $field->get_description() );
 	}
 
 	public function test_meta_key_gets_wpum_prefix() {
