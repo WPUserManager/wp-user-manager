@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "40dd3de677397f72abf442c8ef7ccc23",
+    "content-hash": "f3efe9518af94f1f50d4c69fc2a6accd",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1502,16 +1502,16 @@
         },
         {
             "name": "wp-user-manager/wpum-blocks",
-            "version": "dev-fix/restricted-blocks-in-excerpts",
+            "version": "1.18",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "ad6f3de4173f3e9681d4b8ed0298039c2df8c63e"
+                "reference": "07d1dc143832a8945eb65a7f3accbee048e494b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/ad6f3de4173f3e9681d4b8ed0298039c2df8c63e",
-                "reference": "ad6f3de4173f3e9681d4b8ed0298039c2df8c63e",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/07d1dc143832a8945eb65a7f3accbee048e494b7",
+                "reference": "07d1dc143832a8945eb65a7f3accbee048e494b7",
                 "shasum": ""
             },
             "require": {
@@ -1544,9 +1544,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
-                "source": "https://github.com/WPUserManager/wpum-blocks/tree/fix/restricted-blocks-in-excerpts"
+                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.18"
             },
-            "time": "2026-12-01T21:25:44+00:00"
+            "time": "2026-12-02T09:59:43+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
@@ -8722,7 +8722,6 @@
     "stability-flags": {
         "brain/cortex": 20,
         "wp-user-manager/wp-notices": 20,
-        "wp-user-manager/wpum-blocks": 20,
         "wpbp/widgets-helper": 20
     },
     "prefer-stable": true,
