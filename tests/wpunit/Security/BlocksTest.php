@@ -60,7 +60,26 @@ class BlocksTest extends WPUMTestCase {
 
 		$this->assertFalse( $this->shortcode_ran );
 		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
-		$this->assertStringContainsString( '&#91;wpum_test_marker&#93;', $html );
+		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
+	}
+
+	public function test_shortcodes_in_block_output_are_not_run_when_rendered_inside_a_shortcode() {
+		$this->block_output = '<p>[wpum_test_marker]</p>';
+
+		add_shortcode(
+			'wpum_test_block_shortcode',
+			function () {
+				return do_blocks( '<!-- wp:wpum/login-form /-->' );
+			}
+		);
+
+		$html = do_shortcode( do_shortcode( '[wpum_test_block_shortcode]' ) );
+
+		remove_shortcode( 'wpum_test_block_shortcode' );
+
+		$this->assertFalse( $this->shortcode_ran );
+		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
+		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
 	}
 
 	public function test_brackets_in_attributes_are_encoded() {
@@ -69,7 +88,7 @@ class BlocksTest extends WPUMTestCase {
 		$html = $this->render_login_block();
 
 		$this->assertFalse( $this->shortcode_ran );
-		$this->assertStringContainsString( 'name="field&#91;&#93;"', $html );
+		$this->assertStringContainsString( 'name="field&#091;&#093;"', $html );
 	}
 
 	public function test_script_and_style_contents_are_unchanged() {
