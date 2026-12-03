@@ -8,7 +8,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.8
+Stable Tag: 2.10.9
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -170,6 +170,10 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.9 (3rd December 2026) =
+
+- Security: Elementor widget and block output stays escaped when Elementor's element cache is on (thanks to 0xbaaba for responsible disclosure)
 
 = 2.10.8 (2nd December 2026) =
 
