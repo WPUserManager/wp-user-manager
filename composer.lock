@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "737ff8545d78e2ac248496e7f1b11115",
+    "content-hash": "921deedee7413b8358dd8f0fd4902342",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1502,16 +1502,16 @@
         },
         {
             "name": "wp-user-manager/wpum-blocks",
-            "version": "dev-fix/zero-padded-bracket-entities",
+            "version": "1.19",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "13433178ddbd7f34f32d6b87cb2e75fc03a3eab4"
+                "reference": "e58d844379abe99f7a959c8e701c20f88a5ce9eb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/13433178ddbd7f34f32d6b87cb2e75fc03a3eab4",
-                "reference": "13433178ddbd7f34f32d6b87cb2e75fc03a3eab4",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/e58d844379abe99f7a959c8e701c20f88a5ce9eb",
+                "reference": "e58d844379abe99f7a959c8e701c20f88a5ce9eb",
                 "shasum": ""
             },
             "require": {
@@ -1544,9 +1544,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
-                "source": "https://github.com/WPUserManager/wpum-blocks/tree/fix/zero-padded-bracket-entities"
+                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.19"
             },
-            "time": "2026-12-02T13:23:49+00:00"
+            "time": "2026-12-03T09:06:49+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
@@ -8722,7 +8722,6 @@
     "stability-flags": {
         "brain/cortex": 20,
         "wp-user-manager/wp-notices": 20,
-        "wp-user-manager/wpum-blocks": 20,
         "wpbp/widgets-helper": 20
     },
     "prefer-stable": true,
