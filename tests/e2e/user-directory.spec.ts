@@ -233,6 +233,34 @@ test.describe('User Directory Shortcode', () => {
       await viewProfileLink.click();
       await expect(page.locator('#header-name-container')).toContainText('Thessaly Noor');
     });
+
+    test('profile links tell an email login apart from a login that is its ID', async ({
+      page,
+      directoryPage,
+    }) => {
+      const numericEmail = `wpum-e2e-numeric@${domain}`;
+      const emailMemberId = wpCli(`user get "${emailLogin}" --field=ID`).trim();
+      wpCli(`user create "${emailMemberId}" "${numericEmail}" --display_name="Orrin Vale" --role="subscriber"`);
+      const numericId = wpCli(`user get "${numericEmail}" --field=ID`).trim();
+
+      try {
+        await page.goto(searchFor(directoryPage, 'Thessaly'));
+
+        const viewProfileLink = page.locator('.wpum-directory-single-user a.button');
+        await expect(viewProfileLink).toHaveCount(1);
+
+        await viewProfileLink.click();
+        await expect(page.locator('#header-name-container')).toContainText('Thessaly Noor');
+
+        await page.goto(searchFor(directoryPage, 'Orrin'));
+        await expect(viewProfileLink).toHaveCount(1);
+
+        await viewProfileLink.click();
+        await expect(page.locator('#header-name-container')).toContainText('Orrin Vale');
+      } finally {
+        wpCli(`user delete ${numericId} --yes`);
+      }
+    });
   });
 
   test('plugin deactivation and reactivation', async ({

@@ -939,6 +939,13 @@ function wpum_get_queried_user_id() {
 		return get_current_user_id();
 	}
 
+	// A user whose login or nickname is left out of their profile URL, by ID.
+	$id_slug_user = wpum_parse_profile_id_slug( $queried_user );
+
+	if ( null !== $id_slug_user && in_array( $profile_permalink_structure, array( 'username', 'nickname' ), true ) ) {
+		return $id_slug_user ? wpum_get_user_id_from_profile_id_slug( $id_slug_user, $profile_permalink_structure ) : false;
+	}
+
 	switch ( $profile_permalink_structure ) {
 		case 'user_id':
 			$user    = get_user_by( 'id', $queried_user );
@@ -963,6 +970,7 @@ function wpum_get_queried_user_id() {
 			break;
 	}
 
+	// Profile URLs made before 2.10.10 had the bare ID, which a matching login or nickname comes before.
 	if ( ! $user_id && ctype_digit( $queried_user ) ) {
 		$user_id = wpum_get_user_id_from_profile_id_slug( $queried_user, $profile_permalink_structure );
 	}
@@ -971,12 +979,55 @@ function wpum_get_queried_user_id() {
 }
 
 /**
- * Find the user for a profile URL that has their ID in place of an email address.
+ * The part of a profile URL that stands for a user whose login or nickname is left
+ * out of it: a tilde and the user ID. A tilde can't be part of a login, and a nickname
+ * of this form is left out too, so it can't be mistaken for another user's name.
  *
  * @see wpum_get_profile_url()
  *
- * @param string $slug                The numeric part of the profile URL.
- * @param string $permalink_structure The profile permalink structure.
+ * @param int $user_id User ID.
+ *
+ * @return string
+ */
+function wpum_get_profile_id_slug( $user_id ) {
+	return '~' . absint( $user_id );
+}
+
+/**
+ * The user ID in a profile URL part made by wpum_get_profile_id_slug().
+ *
+ * @param string $slug Part of a profile URL.
+ *
+ * @return int|false|null The user ID, false for an ID of 0, or null when the slug isn't of that form.
+ */
+function wpum_parse_profile_id_slug( $slug ) {
+	if ( ! is_string( $slug ) || ! preg_match( '/^~([0-9]+)$/D', $slug, $matches ) ) {
+		return null;
+	}
+
+	$user_id = absint( $matches[1] );
+
+	return $user_id ? $user_id : false;
+}
+
+/**
+ * Whether a login or nickname is left out of profile URLs, and the user ID used instead.
+ *
+ * @param string $name Login, or nickname without HTML entities.
+ *
+ * @return bool
+ */
+function wpum_is_profile_name_replaced_by_id( $name ) {
+	return is_email( $name ) || null !== wpum_parse_profile_id_slug( $name );
+}
+
+/**
+ * Find the user for a profile URL that has their ID in place of their login or nickname.
+ *
+ * @see wpum_get_profile_url()
+ *
+ * @param int|string $slug                The user ID from the profile URL.
+ * @param string     $permalink_structure The profile permalink structure.
  *
  * @return int|false
  */
@@ -995,7 +1046,7 @@ function wpum_get_user_id_from_profile_id_slug( $slug, $permalink_structure ) {
 		return false;
 	}
 
-	return is_email( $replaced ) ? absint( $user->ID ) : false;
+	return wpum_is_profile_name_replaced_by_id( $replaced ) ? absint( $user->ID ) : false;
 }
 
 /**
@@ -1011,7 +1062,8 @@ function wpum_is_own_profile() {
  * Retrieve the user url for a given user.
  *
  * A login or nickname that's an email address is replaced with the user's ID, so that
- * links to a profile don't publish the address.
+ * links to a profile don't publish the address. The ID has a tilde in front of it, so
+ * it can't be mistaken for another user's login or nickname.
  *
  * @param object $user instance of WP_User ( $user->data )
  *
@@ -1028,11 +1080,11 @@ function wpum_get_profile_url( $user ) {
 			$page_url .= rawurlencode( $user->ID );
 			break;
 		case 'username':
-			$page_url .= rawurlencode( is_email( $user->user_login ) ? $user->ID : $user->user_login );
+			$page_url .= rawurlencode( wpum_is_profile_name_replaced_by_id( $user->user_login ) ? wpum_get_profile_id_slug( $user->ID ) : $user->user_login );
 			break;
 		case 'nickname':
 			$nickname  = get_user_meta( $user->ID, 'nickname', true );
-			$page_url .= rawurlencode( is_email( wp_specialchars_decode( $nickname, ENT_QUOTES ) ) ? $user->ID : $nickname );
+			$page_url .= rawurlencode( wpum_is_profile_name_replaced_by_id( wp_specialchars_decode( $nickname, ENT_QUOTES ) ) ? wpum_get_profile_id_slug( $user->ID ) : $nickname );
 			break;
 	}
 
