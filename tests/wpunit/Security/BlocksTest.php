@@ -82,6 +82,45 @@ class BlocksTest extends WPUMTestCase {
 		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
 	}
 
+	/**
+	 * Bracket references from a profile field survive esc_html(), and the end of a
+	 * do_shortcode() pass turns &#91; and &#93; back into brackets.
+	 *
+	 * @dataProvider bracket_references
+	 *
+	 * @param string $value Profile field value.
+	 */
+	public function test_bracket_references_in_block_output_are_not_run_when_rendered_inside_a_shortcode( $value ) {
+		$this->block_output = '<p>' . esc_html( $value ) . '</p>';
+
+		add_shortcode(
+			'wpum_test_block_shortcode',
+			function () {
+				return do_blocks( '<!-- wp:wpum/login-form /-->' );
+			}
+		);
+
+		$html = do_shortcode( do_shortcode( '[wpum_test_block_shortcode]' ) );
+
+		remove_shortcode( 'wpum_test_block_shortcode' );
+
+		$this->assertFalse( $this->shortcode_ran );
+		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
+		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
+	}
+
+	/**
+	 * @return array
+	 */
+	public function bracket_references() {
+		return array(
+			'decimal'         => array( '&#91;wpum_test_marker&#93;' ),
+			'decimal, padded' => array( '&#0091;wpum_test_marker&#00093;' ),
+			'hex'             => array( '&#x5B;wpum_test_marker&#x5d;' ),
+			'named'           => array( '&lsqb;wpum_test_marker&rbrack;' ),
+		);
+	}
+
 	public function test_brackets_in_attributes_are_encoded() {
 		$this->block_output = '<input type="text" name="field[]" value="[wpum_test_marker]">';
 
