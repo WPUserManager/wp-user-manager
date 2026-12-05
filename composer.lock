@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "69cd797056eb783e39f2d3d94d8c4527",
+    "content-hash": "d6c520c23e90d159d30c002de39f7349",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1502,16 +1502,16 @@
         },
         {
             "name": "wp-user-manager/wpum-blocks",
-            "version": "dev-60-guard-addon-blocks",
+            "version": "1.20",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "2793de8a45fd447a8f822120dc839cfb0ba62a24"
+                "reference": "218543ed972e022546e8b42ae7112ea1c70b140b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/2793de8a45fd447a8f822120dc839cfb0ba62a24",
-                "reference": "2793de8a45fd447a8f822120dc839cfb0ba62a24",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/218543ed972e022546e8b42ae7112ea1c70b140b",
+                "reference": "218543ed972e022546e8b42ae7112ea1c70b140b",
                 "shasum": ""
             },
             "require": {
@@ -1544,9 +1544,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
-                "source": "https://github.com/WPUserManager/wpum-blocks/tree/60-guard-addon-blocks"
+                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.20"
             },
-            "time": "2026-12-05T19:36:07+00:00"
+            "time": "2026-12-05T20:15:56+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
@@ -8722,7 +8722,6 @@
     "stability-flags": {
         "brain/cortex": 20,
         "wp-user-manager/wp-notices": 20,
-        "wp-user-manager/wpum-blocks": 20,
         "wpbp/widgets-helper": 20
     },
     "prefer-stable": true,
