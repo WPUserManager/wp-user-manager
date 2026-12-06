@@ -26,7 +26,7 @@ class Assets {
 		wp_enqueue_script( 'wpum-stripe-frontend-js', WPUM_PLUGIN_URL . 'assets/js/wpum-stripe' . $suffix . '.js', array(
 			'jquery',
 			'wpum-stripe-js',
-		), true, WPUM_VERSION );
+		), WPUM_VERSION, true );
 
 		wp_localize_script( 'wpum-stripe-frontend-js', 'wpum_stripe', array(
 			'ajaxurl' => admin_url( 'admin-ajax.php' ),
