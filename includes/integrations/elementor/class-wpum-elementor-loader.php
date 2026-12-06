@@ -12,6 +12,16 @@ use Elementor\Widgets_Manager;
 class WPUM_Elementor_Loader {
 
 	/**
+	 * Failed plain text attempts per post, for the clean-up's retry limit.
+	 */
+	const CLEANUP_FAILURES_OPTION = 'wpum_elementor_cleanup_failures';
+
+	/**
+	 * Attempts at a post before the clean-up skips it.
+	 */
+	const CLEANUP_MAX_ATTEMPTS = 3;
+
+	/**
 	 * @var WPUM_Elementor
 	 */
 	protected static $instance;
@@ -254,6 +264,10 @@ class WPUM_Elementor_Loader {
 	/**
 	 * Rewrite the plain text copy of one batch of posts that have restricted widgets.
 	 *
+	 * Stops before a post whose plain text can't be built or written, so the next
+	 * batch starts with it again, and only reports the clean-up finished when every
+	 * post has been handled.
+	 *
 	 * @param int $after_id Continue after this post ID.
 	 * @param int $limit    Posts per batch.
 	 *
@@ -274,11 +288,14 @@ class WPUM_Elementor_Loader {
 			$limit
 		) );
 
-		$last_id = $after_id;
+		if ( ! is_array( $post_ids ) || '' !== $wpdb->last_error ) {
+			return (int) $after_id;
+		}
+
+		$last_id = (int) $after_id;
 
 		foreach ( $post_ids as $post_id ) {
 			$post_id = (int) $post_id;
-			$last_id = $post_id;
 
 			$this->saving_document = true;
 
@@ -286,21 +303,84 @@ class WPUM_Elementor_Loader {
 				$plain_text = $this->get_plain_text( $post_id );
 			} catch ( \Throwable $e ) {
 				$plain_text = null;
+			} finally {
+				$this->saving_document = false;
 			}
 
-			$this->saving_document = false;
-
-			if ( ! is_string( $plain_text ) || get_post_field( 'post_content', $post_id, 'raw' ) === $plain_text ) {
+			if ( ! is_string( $plain_text ) ) {
+				if ( ! $this->give_up_on_post( $post_id ) ) {
+					return $last_id;
+				}
+				$last_id = $post_id;
 				continue;
 			}
 
-			// Write the column directly, as Elementor does through wp_update_post(), but
-			// without a new revision or a changed modified date.
-			$wpdb->update( $wpdb->posts, array( 'post_content' => $plain_text ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-			clean_post_cache( $post_id );
+			if ( get_post_field( 'post_content', $post_id, 'raw' ) !== $plain_text ) {
+				// Write the column directly, as Elementor does through wp_update_post(), but
+				// without a new revision or a changed modified date.
+				$updated = $wpdb->update( $wpdb->posts, array( 'post_content' => $plain_text ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+				if ( false === $updated ) {
+					if ( ! $this->give_up_on_post( $post_id ) ) {
+						return $last_id;
+					}
+					$last_id = $post_id;
+					continue;
+				}
+
+				clean_post_cache( $post_id );
+			}
+
+			$this->forget_failures( $post_id );
+			$last_id = $post_id;
 		}
 
-		return count( $post_ids ) < $limit ? true : $last_id;
+		if ( count( $post_ids ) < $limit ) {
+			delete_option( self::CLEANUP_FAILURES_OPTION );
+
+			return true;
+		}
+
+		return $last_id;
+	}
+
+	/**
+	 * Record a failed attempt at a post's plain text copy. A post that keeps failing
+	 * is skipped after a few attempts, so it can't hold up the rest of the clean-up
+	 * or be re-rendered on every admin request.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return bool True to skip the post and move on.
+	 */
+	protected function give_up_on_post( $post_id ) {
+		$failures             = (array) get_option( self::CLEANUP_FAILURES_OPTION, array() );
+		$failures[ $post_id ] = isset( $failures[ $post_id ] ) ? (int) $failures[ $post_id ] + 1 : 1;
+		$give_up              = $failures[ $post_id ] >= (int) apply_filters( 'wpum_elementor_cleanup_max_attempts', self::CLEANUP_MAX_ATTEMPTS );
+
+		if ( $give_up ) {
+			unset( $failures[ $post_id ] );
+		}
+
+		update_option( self::CLEANUP_FAILURES_OPTION, $failures, false );
+
+		return $give_up;
+	}
+
+	/**
+	 * Clear a post's failed attempts once its plain text copy is done.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	protected function forget_failures( $post_id ) {
+		$failures = (array) get_option( self::CLEANUP_FAILURES_OPTION, array() );
+
+		if ( isset( $failures[ $post_id ] ) ) {
+			unset( $failures[ $post_id ] );
+			update_option( self::CLEANUP_FAILURES_OPTION, $failures, false );
+		}
 	}
 
 	/**
@@ -311,8 +391,19 @@ class WPUM_Elementor_Loader {
 	 * @return string|null
 	 */
 	protected function get_plain_text( $post_id ) {
-		$elementor = \Elementor\Plugin::$instance;
+		return $this->build_plain_text( \Elementor\Plugin::$instance, $post_id );
+	}
 
+	/**
+	 * Build a post's plain text copy with dynamic tags removed, as Elementor does on
+	 * save, and put the dynamic tags' parsing mode back afterwards, even if it throws.
+	 *
+	 * @param object $elementor Elementor's plugin instance.
+	 * @param int    $post_id   Post ID.
+	 *
+	 * @return string|null
+	 */
+	protected function build_plain_text( $elementor, $post_id ) {
 		if ( empty( $elementor->db ) || ! method_exists( $elementor->db, 'get_plain_text' ) ) {
 			return null;
 		}
@@ -325,13 +416,13 @@ class WPUM_Elementor_Loader {
 			$dynamic_tags->set_parsing_mode( 'remove' );
 		}
 
-		$plain_text = $elementor->db->get_plain_text( $post_id );
-
-		if ( null !== $parsing_mode ) {
-			$dynamic_tags->set_parsing_mode( $parsing_mode );
+		try {
+			return $elementor->db->get_plain_text( $post_id );
+		} finally {
+			if ( null !== $parsing_mode ) {
+				$dynamic_tags->set_parsing_mode( $parsing_mode );
+			}
 		}
-
-		return $plain_text;
 	}
 
 	/**

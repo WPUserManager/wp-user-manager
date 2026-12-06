@@ -169,4 +169,177 @@ class ElementorRestrictedWidgetTest extends WPUMTestCase {
 		clean_post_cache( $second );
 		$this->assertSame( 'Public text', get_post_field( 'post_content', $second ) );
 	}
+
+	/**
+	 * A clean-up loader whose plain text fails for one post, by throwing or by
+	 * returning null, until fail_on is cleared.
+	 *
+	 * @param string $failure "throw" or "null".
+	 */
+	protected function failing_cleanup_loader( $failure ) {
+		$test = $this;
+
+		return new class( $test, $failure ) extends WPUM_Elementor_Loader {
+			public $fail_on = 0;
+			private $test;
+			private $failure;
+
+			public function __construct( $test, $failure ) {
+				$this->test    = $test;
+				$this->failure = $failure;
+			}
+
+			protected function get_plain_text( $post_id ) {
+				if ( $post_id === $this->fail_on ) {
+					if ( 'throw' === $this->failure ) {
+						throw new RuntimeException( 'Render failed' );
+					}
+
+					return null;
+				}
+
+				return $this->wpum_restrict_widget_content( 'Members text', $this->test->make_widget( array( 'wpum_restrict_state' => 'in' ) ) ) . 'Public text';
+			}
+		};
+	}
+
+	public function failures() {
+		return array(
+			'throws'       => array( 'throw' ),
+			'returns null' => array( 'null' ),
+		);
+	}
+
+	/**
+	 * @dataProvider failures
+	 *
+	 * @param string $failure How the plain text fails.
+	 */
+	public function test_clean_up_stops_before_a_post_that_fails_and_retries_it( $failure ) {
+		$first  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$failed = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$third  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$loader = $this->failing_cleanup_loader( $failure );
+
+		$loader->fail_on = $failed;
+
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first - 1 ) );
+
+		clean_post_cache( $first );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $first ) );
+		$this->assertSame( 'Members text Public text', get_post_field( 'post_content', $failed ) );
+		$this->assertSame( 'Members text Public text', get_post_field( 'post_content', $third ) );
+
+		// A failure on the first post of a batch makes no progress.
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first ) );
+
+		$loader->fail_on = 0;
+
+		$this->assertTrue( $loader->clean_up_plain_text( $first ) );
+
+		clean_post_cache( $failed );
+		clean_post_cache( $third );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $failed ) );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $third ) );
+	}
+
+	public function test_clean_up_skips_a_post_that_keeps_failing_after_three_attempts() {
+		$first  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$failed = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$third  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$loader = $this->failing_cleanup_loader( 'throw' );
+
+		$loader->fail_on = $failed;
+
+		// Two failed attempts: the clean-up stops before the failing post each time.
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first - 1 ) );
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first ) );
+
+		// The third failure skips it, and the posts after it are done.
+		$this->assertTrue( $loader->clean_up_plain_text( $first ) );
+
+		clean_post_cache( $failed );
+		clean_post_cache( $third );
+		$this->assertSame( 'Members text Public text', get_post_field( 'post_content', $failed ) );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $third ) );
+		$this->assertFalse( get_option( WPUM_Elementor_Loader::CLEANUP_FAILURES_OPTION ) );
+	}
+
+	public function test_clean_up_stops_before_a_post_that_fails_to_save_and_retries_it() {
+		global $wpdb;
+
+		$first  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$failed = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$loader = $this->failing_cleanup_loader( 'throw' );
+
+		$break_update = function ( $query ) use ( $wpdb, $failed ) {
+			if ( 0 === strpos( $query, "UPDATE `{$wpdb->posts}`" ) && false !== strpos( $query, "`ID` = {$failed}" ) ) {
+				return "UPDATE `{$wpdb->posts}` SET `wpum_no_such_column` = 1 WHERE `ID` = {$failed}";
+			}
+
+			return $query;
+		};
+
+		add_filter( 'query', $break_update );
+		$suppress = $wpdb->suppress_errors( true );
+
+		$result = $loader->clean_up_plain_text( $first - 1 );
+
+		$wpdb->suppress_errors( $suppress );
+		remove_filter( 'query', $break_update );
+
+		$this->assertSame( $first, $result );
+
+		clean_post_cache( $failed );
+		$this->assertSame( 'Members text Public text', get_post_field( 'post_content', $failed ) );
+
+		$this->assertTrue( $loader->clean_up_plain_text( $first ) );
+
+		clean_post_cache( $failed );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $failed ) );
+	}
+
+	public function test_plain_text_puts_the_dynamic_tags_parsing_mode_back_when_rendering_throws() {
+		$dynamic_tags = new class() {
+			public $mode  = 'render';
+			public $modes = array();
+
+			public function get_parsing_mode() {
+				return $this->mode;
+			}
+
+			public function set_parsing_mode( $mode ) {
+				$this->mode    = $mode;
+				$this->modes[] = $mode;
+			}
+		};
+
+		$elementor = (object) array(
+			'dynamic_tags' => $dynamic_tags,
+			'db'           => new class() {
+				public function get_plain_text( $post_id ) {
+					throw new RuntimeException( 'Render failed for ' . $post_id );
+				}
+			},
+		);
+
+		$loader = new class() extends WPUM_Elementor_Loader {
+			public function __construct() {
+			}
+
+			public function plain_text_for_test( $elementor, $post_id ) {
+				return $this->build_plain_text( $elementor, $post_id );
+			}
+		};
+
+		try {
+			$loader->plain_text_for_test( $elementor, 7 );
+			$this->fail( 'The render exception should reach the caller.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'Render failed for 7', $e->getMessage() );
+		}
+
+		$this->assertSame( 'render', $dynamic_tags->mode );
+		$this->assertSame( array( 'remove', 'render' ), $dynamic_tags->modes );
+	}
 }
