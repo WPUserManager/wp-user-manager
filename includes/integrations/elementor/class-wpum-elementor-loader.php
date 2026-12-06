@@ -12,6 +12,16 @@ use Elementor\Widgets_Manager;
 class WPUM_Elementor_Loader {
 
 	/**
+	 * Failed plain text attempts per post, for the clean-up's retry limit.
+	 */
+	const CLEANUP_FAILURES_OPTION = 'wpum_elementor_cleanup_failures';
+
+	/**
+	 * Attempts at a post before the clean-up skips it.
+	 */
+	const CLEANUP_MAX_ATTEMPTS = 3;
+
+	/**
 	 * @var WPUM_Elementor
 	 */
 	protected static $instance;
@@ -298,7 +308,11 @@ class WPUM_Elementor_Loader {
 			}
 
 			if ( ! is_string( $plain_text ) ) {
-				return $last_id;
+				if ( ! $this->give_up_on_post( $post_id ) ) {
+					return $last_id;
+				}
+				$last_id = $post_id;
+				continue;
 			}
 
 			if ( get_post_field( 'post_content', $post_id, 'raw' ) !== $plain_text ) {
@@ -307,16 +321,66 @@ class WPUM_Elementor_Loader {
 				$updated = $wpdb->update( $wpdb->posts, array( 'post_content' => $plain_text ), array( 'ID' => $post_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 				if ( false === $updated ) {
-					return $last_id;
+					if ( ! $this->give_up_on_post( $post_id ) ) {
+						return $last_id;
+					}
+					$last_id = $post_id;
+					continue;
 				}
 
 				clean_post_cache( $post_id );
 			}
 
+			$this->forget_failures( $post_id );
 			$last_id = $post_id;
 		}
 
-		return count( $post_ids ) < $limit ? true : $last_id;
+		if ( count( $post_ids ) < $limit ) {
+			delete_option( self::CLEANUP_FAILURES_OPTION );
+
+			return true;
+		}
+
+		return $last_id;
+	}
+
+	/**
+	 * Record a failed attempt at a post's plain text copy. A post that keeps failing
+	 * is skipped after a few attempts, so it can't hold up the rest of the clean-up
+	 * or be re-rendered on every admin request.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return bool True to skip the post and move on.
+	 */
+	protected function give_up_on_post( $post_id ) {
+		$failures             = (array) get_option( self::CLEANUP_FAILURES_OPTION, array() );
+		$failures[ $post_id ] = isset( $failures[ $post_id ] ) ? (int) $failures[ $post_id ] + 1 : 1;
+		$give_up              = $failures[ $post_id ] >= (int) apply_filters( 'wpum_elementor_cleanup_max_attempts', self::CLEANUP_MAX_ATTEMPTS );
+
+		if ( $give_up ) {
+			unset( $failures[ $post_id ] );
+		}
+
+		update_option( self::CLEANUP_FAILURES_OPTION, $failures, false );
+
+		return $give_up;
+	}
+
+	/**
+	 * Clear a post's failed attempts once its plain text copy is done.
+	 *
+	 * @param int $post_id Post ID.
+	 *
+	 * @return void
+	 */
+	protected function forget_failures( $post_id ) {
+		$failures = (array) get_option( self::CLEANUP_FAILURES_OPTION, array() );
+
+		if ( isset( $failures[ $post_id ] ) ) {
+			unset( $failures[ $post_id ] );
+			update_option( self::CLEANUP_FAILURES_OPTION, $failures, false );
+		}
 	}
 
 	/**

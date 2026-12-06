@@ -243,6 +243,28 @@ class ElementorRestrictedWidgetTest extends WPUMTestCase {
 		$this->assertSame( 'Public text', get_post_field( 'post_content', $third ) );
 	}
 
+	public function test_clean_up_skips_a_post_that_keeps_failing_after_three_attempts() {
+		$first  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$failed = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$third  = $this->elementor_post( 'Members text Public text', '[{"settings":{"wpum_restrict_state":"in"}}]' );
+		$loader = $this->failing_cleanup_loader( 'throw' );
+
+		$loader->fail_on = $failed;
+
+		// Two failed attempts: the clean-up stops before the failing post each time.
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first - 1 ) );
+		$this->assertSame( $first, $loader->clean_up_plain_text( $first ) );
+
+		// The third failure skips it, and the posts after it are done.
+		$this->assertTrue( $loader->clean_up_plain_text( $first ) );
+
+		clean_post_cache( $failed );
+		clean_post_cache( $third );
+		$this->assertSame( 'Members text Public text', get_post_field( 'post_content', $failed ) );
+		$this->assertSame( 'Public text', get_post_field( 'post_content', $third ) );
+		$this->assertFalse( get_option( WPUM_Elementor_Loader::CLEANUP_FAILURES_OPTION ) );
+	}
+
 	public function test_clean_up_stops_before_a_post_that_fails_to_save_and_retries_it() {
 		global $wpdb;
 
