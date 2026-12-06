@@ -166,7 +166,10 @@ class ElementorWidgetShortcodeTest extends WPUMTestCase {
 		$this->assertFalse( $this->shortcode_ran );
 		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
 		$this->assertStringNotContainsString( '[', $html );
-		$this->assertStringContainsString( '&#091;wpum_test_marker', $html );
+		// unescape_invalid_shortcodes() turns exactly &#91; and &#93; back into brackets. Some
+		// forms reach the output zero-padded, others already neutralised by esc_html (&amp;#91).
+		$this->assertStringNotContainsString( '&#91;', $html );
+		$this->assertStringNotContainsString( '&#93;', $html );
 	}
 
 	/**

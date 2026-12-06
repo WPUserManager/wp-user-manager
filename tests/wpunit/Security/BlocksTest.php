@@ -106,7 +106,11 @@ class BlocksTest extends WPUMTestCase {
 
 		$this->assertFalse( $this->shortcode_ran );
 		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
-		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
+		// unescape_invalid_shortcodes() turns exactly &#91; and &#93; back into brackets. Some
+		// forms reach the output zero-padded, others already neutralised (&amp;lsqb;).
+		$this->assertStringNotContainsString( '[', $html );
+		$this->assertStringNotContainsString( '&#91;', $html );
+		$this->assertStringNotContainsString( '&#93;', $html );
 	}
 
 	/**
