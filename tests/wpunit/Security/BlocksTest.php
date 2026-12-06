@@ -302,4 +302,82 @@ class BlocksTest extends WPUMTestCase {
 		$this->assert_no_secrets( $feed );
 		$this->assertStringContainsString( 'PUBLIC-TOP', $feed );
 	}
+
+	/**
+	 * Groups whose restriction type is saved as the user state type, as the editor
+	 * does once the type has been changed and changed back.
+	 *
+	 * @return WP_Post
+	 */
+	protected function create_state_type_post() {
+		$content = '<!-- wp:paragraph --><p>PUBLIC-TOP</p><!-- /wp:paragraph -->'
+			. '<!-- wp:group {"wpum_restrict_type":"wpum_restrict_type_state","wpum_restrict_state":"in","wpum_restrict_show_message":false} --><div class="wp-block-group"><!-- wp:paragraph --><p>STATE-LOGGEDIN</p><!-- /wp:paragraph --></div><!-- /wp:group -->'
+			. '<!-- wp:group {"wpum_restrict_type":"wpum_restrict_type_state","wpum_restrict_state":"out","wpum_restrict_show_message":false} --><div class="wp-block-group"><!-- wp:paragraph --><p>STATE-LOGGEDOUT</p><!-- /wp:paragraph --></div><!-- /wp:group -->'
+			. '<!-- wp:group {"wpum_restrict_type":"wpum_restrict_type_state"} --><div class="wp-block-group"><!-- wp:paragraph --><p>STATE-NONE</p><!-- /wp:paragraph --></div><!-- /wp:group -->'
+			. '<!-- wp:group {"wpum_restrict_type":"wpum_restrict_type_state","wpum_restrict_state":""} --><div class="wp-block-group"><!-- wp:paragraph --><p>STATE-ALL</p><!-- /wp:paragraph --></div><!-- /wp:group -->';
+
+		return get_post(
+			self::factory()->post->create(
+				array(
+					'post_content' => $content,
+					'post_excerpt' => '',
+					'post_status'  => 'publish',
+				)
+			)
+		);
+	}
+
+	public function test_saved_state_type_shows_members_only_group_to_members() {
+		$post = $this->create_state_type_post();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$excerpt = get_the_excerpt( $post );
+		$content = apply_filters( 'the_content', $post->post_content );
+
+		$this->assertStringContainsString( 'STATE-LOGGEDIN', $excerpt );
+		$this->assertStringContainsString( 'STATE-LOGGEDIN', $content );
+		$this->assertStringNotContainsString( 'STATE-LOGGEDOUT', $excerpt );
+		$this->assertStringNotContainsString( 'STATE-LOGGEDOUT', $content );
+	}
+
+	public function test_saved_state_type_shows_logged_out_group_to_visitors() {
+		$post = $this->create_state_type_post();
+
+		$excerpt = get_the_excerpt( $post );
+		$content = apply_filters( 'the_content', $post->post_content );
+
+		$this->assertStringContainsString( 'STATE-LOGGEDOUT', $excerpt );
+		$this->assertStringContainsString( 'STATE-LOGGEDOUT', $content );
+		$this->assertStringNotContainsString( 'STATE-LOGGEDIN', $excerpt );
+		$this->assertStringNotContainsString( 'STATE-LOGGEDIN', $content );
+	}
+
+	public function test_saved_state_type_without_a_state_shows_group_to_everyone() {
+		$post = $this->create_state_type_post();
+
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'subscriber' ) ) ) as $user_id ) {
+			wp_set_current_user( $user_id );
+
+			$excerpt = get_the_excerpt( $post );
+			$content = apply_filters( 'the_content', $post->post_content );
+
+			$this->assertStringContainsString( 'STATE-NONE', $excerpt );
+			$this->assertStringContainsString( 'STATE-ALL', $excerpt );
+			$this->assertStringContainsString( 'STATE-NONE', $content );
+			$this->assertStringContainsString( 'STATE-ALL', $content );
+		}
+	}
+
+	public function test_saved_state_type_without_a_state_stays_in_rest_api_excerpt() {
+		$post = $this->create_state_type_post();
+
+		$response = rest_do_request( new WP_REST_Request( 'GET', '/wp/v2/posts/' . $post->ID ) );
+		$data     = $response->get_data();
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertStringContainsString( 'STATE-NONE', $data['content']['rendered'] );
+		$this->assertStringContainsString( 'PUBLIC-TOP', $data['excerpt']['rendered'] );
+		$this->assertStringContainsString( 'STATE-NONE', $data['excerpt']['rendered'] );
+		$this->assertStringNotContainsString( 'STATE-LOGGEDIN', $data['excerpt']['rendered'] );
+	}
 }
