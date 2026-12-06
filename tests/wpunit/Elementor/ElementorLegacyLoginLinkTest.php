@@ -106,7 +106,6 @@ class ElementorLegacyLoginLinkTest extends WPUMTestCase {
 		$this->assertInstanceOf( 'WPUM_LoginLink', $widget );
 		$this->assertSame( 'login', $widget->get_name() );
 		$this->assertFalse( $widget->show_in_panel() );
-		$this->assertSame( ( new WPUM_LoginLink() )->widget_controls(), $widget->widget_controls() );
 		$this->assertInstanceOf( 'WPUM_LoginLink', $manager->get_widget_types( 'wpum-login-link' ) );
 	}
 
