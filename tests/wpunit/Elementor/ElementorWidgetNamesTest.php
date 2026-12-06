@@ -51,7 +51,10 @@ class ElementorWidgetNamesTest extends WPUMTestCase {
 				continue;
 			}
 			$reflection = new ReflectionClass( $class );
-			if ( $reflection->isAbstract() ) {
+			// The legacy Login Link keeps the old name for pages saved with it, and is only
+			// registered when Elementor's widget isn't (see ElementorLegacyLoginLinkTest).
+			// Its test subclasses (anonymous classes) are skipped for the same reason.
+			if ( $reflection->isAbstract() || $reflection->isAnonymous() || 'WPUM_LoginLink_Legacy' === $class || is_subclass_of( $class, 'WPUM_LoginLink_Legacy' ) ) {
 				continue;
 			}
 			$names[ $class ] = $reflection->newInstanceWithoutConstructor()->get_name();

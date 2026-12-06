@@ -61,6 +61,7 @@ class WPUM_Elementor_Loader {
 	public function init() {
 		add_action( 'elementor/elements/categories_registered', array( $this, 'wpum_register_elementor_category' ) );
 		add_action( 'elementor/widgets/register', array( $this, 'wpum_register_elementor_widets' ) );
+		add_action( 'elementor/widgets/register', array( $this, 'register_legacy_widgets' ), 1000 );
 		add_filter( 'elementor/widget/render_content', array( $this, 'wpum_restrict_widget_content' ), 10, 2 );
 		add_action( 'elementor/document/before_save', array( $this, 'start_document_save' ) );
 		add_action( 'elementor/document/after_save', array( $this, 'end_document_save' ) );
@@ -137,6 +138,22 @@ class WPUM_Elementor_Loader {
 		if ( class_exists( 'WPUM_Frontend_Posting' ) ) {
 			$widgets->register( new WPUM_PostForm() );
 		}
+	}
+
+	/**
+	 * Register widgets under names they had before, for pages saved with those names.
+	 *
+	 * The Login Link widget was named "login" until 2.10.6. That's also Elementor Pro's
+	 * Login widget, which keeps the name when it's registered, as it did before.
+	 *
+	 * @param Widgets_Manager $widgets
+	 */
+	public function register_legacy_widgets( $widgets ) {
+		if ( $widgets->get_widget_types( 'login' ) || ! class_exists( 'WPUM_LoginLink_Legacy' ) ) {
+			return;
+		}
+
+		$widgets->register( new WPUM_LoginLink_Legacy() );
 	}
 
 	/**
