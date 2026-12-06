@@ -464,7 +464,7 @@ class DirectoryPrivacyTest extends WPUMTestCase {
 		$user_id = $this->create_email_member();
 		$url     = wpum_get_profile_url( get_user_by( 'id', $user_id ) );
 
-		$this->assertStringEndsWith( '/' . $user_id, $url );
+		$this->assertStringEndsWith( '/~' . $user_id, $url );
 		$this->assertStringNotContainsString( 'hidden', $url );
 	}
 
@@ -479,7 +479,7 @@ class DirectoryPrivacyTest extends WPUMTestCase {
 		$user_id = $this->create_email_member();
 		update_user_meta( $user_id, 'nickname', 'sam@hidden.example' );
 
-		$this->assertStringEndsWith( '/' . $user_id, wpum_get_profile_url( get_user_by( 'id', $user_id ) ) );
+		$this->assertStringEndsWith( '/~' . $user_id, wpum_get_profile_url( get_user_by( 'id', $user_id ) ) );
 	}
 
 	public function test_profile_url_replaces_an_escaped_email_nickname_with_the_id() {
@@ -492,9 +492,9 @@ class DirectoryPrivacyTest extends WPUMTestCase {
 
 		$url = wpum_get_profile_url( get_user_by( 'id', $user_id ) );
 
-		$this->assertStringEndsWith( '/' . $user_id, $url );
+		$this->assertStringEndsWith( '/~' . $user_id, $url );
 
-		set_query_var( 'profile', (string) $user_id );
+		$this->visit_profile_url( $url );
 
 		$this->assertSame( $user_id, wpum_get_queried_user_id() );
 	}
@@ -540,5 +540,93 @@ class DirectoryPrivacyTest extends WPUMTestCase {
 		set_query_var( 'profile', (string) $email_member );
 
 		$this->assertSame( $numeric, wpum_get_queried_user_id() );
+	}
+
+	/**
+	 * Set the queried profile from a profile URL, as the profile route does.
+	 *
+	 * @param string $url Profile URL.
+	 */
+	private function visit_profile_url( $url ) {
+		$url = untrailingslashit( $url );
+
+		set_query_var( 'profile', rawurldecode( substr( $url, strrpos( $url, '/' ) + 1 ) ) );
+	}
+
+	public function test_id_in_profile_url_is_unambiguous_when_a_login_is_that_id() {
+		$email_member = $this->create_email_member();
+		$numeric      = $this->factory()->user->create( array( 'user_login' => (string) $email_member ) );
+
+		$this->visit_profile_url( wpum_get_profile_url( get_user_by( 'id', $email_member ) ) );
+		$this->assertSame( $email_member, wpum_get_queried_user_id() );
+
+		$this->visit_profile_url( wpum_get_profile_url( get_user_by( 'id', $numeric ) ) );
+		$this->assertSame( $numeric, wpum_get_queried_user_id() );
+	}
+
+	public function test_id_in_profile_url_is_unambiguous_when_a_nickname_is_that_id() {
+		update_option( 'wpum_permalink', 'nickname' );
+		$email_member = $this->create_email_member();
+		update_user_meta( $email_member, 'nickname', 'sam@hidden.example' );
+		$numeric = $this->factory()->user->create();
+		update_user_meta( $numeric, 'nickname', (string) $email_member );
+
+		$this->visit_profile_url( wpum_get_profile_url( get_user_by( 'id', $email_member ) ) );
+		$this->assertSame( $email_member, wpum_get_queried_user_id() );
+
+		$this->visit_profile_url( wpum_get_profile_url( get_user_by( 'id', $numeric ) ) );
+		$this->assertSame( $numeric, wpum_get_queried_user_id() );
+	}
+
+	public function test_nickname_of_the_id_form_does_not_take_over_a_profile_url() {
+		update_option( 'wpum_permalink', 'nickname' );
+		$email_member = $this->create_email_member();
+		update_user_meta( $email_member, 'nickname', 'sam@hidden.example' );
+		$other = $this->factory()->user->create();
+		update_user_meta( $other, 'nickname', '~' . $email_member );
+
+		$this->visit_profile_url( wpum_get_profile_url( get_user_by( 'id', $email_member ) ) );
+		$this->assertSame( $email_member, wpum_get_queried_user_id() );
+
+		$other_url = wpum_get_profile_url( get_user_by( 'id', $other ) );
+		$this->assertStringEndsWith( '/~' . $other, $other_url );
+
+		$this->visit_profile_url( $other_url );
+		$this->assertSame( $other, wpum_get_queried_user_id() );
+	}
+
+	public function test_id_form_in_profile_url_does_not_find_a_user_with_a_normal_login() {
+		$user_id = $this->factory()->user->create( array( 'user_login' => 'jlogin77' ) );
+
+		set_query_var( 'profile', '~' . $user_id );
+
+		$this->assertFalse( wpum_get_queried_user_id() );
+	}
+
+	public function test_id_form_in_profile_url_does_not_find_a_user_by_nickname() {
+		update_option( 'wpum_permalink', 'nickname' );
+		$user_id = $this->factory()->user->create();
+		update_user_meta( $user_id, 'nickname', '~0' );
+
+		set_query_var( 'profile', '~0' );
+
+		$this->assertFalse( wpum_get_queried_user_id() );
+	}
+
+	public function test_normal_login_and_nickname_urls_are_unchanged() {
+		$user_id = $this->factory()->user->create( array( 'user_login' => 'jlogin77' ) );
+		update_user_meta( $user_id, 'nickname', 'Jo Nick' );
+
+		$url = wpum_get_profile_url( get_user_by( 'id', $user_id ) );
+		$this->assertStringEndsWith( '/jlogin77', $url );
+		$this->visit_profile_url( $url );
+		$this->assertSame( $user_id, wpum_get_queried_user_id() );
+
+		update_option( 'wpum_permalink', 'nickname' );
+
+		$url = wpum_get_profile_url( get_user_by( 'id', $user_id ) );
+		$this->assertStringEndsWith( '/' . rawurlencode( 'Jo Nick' ), $url );
+		$this->visit_profile_url( $url );
+		$this->assertSame( $user_id, wpum_get_queried_user_id() );
 	}
 }

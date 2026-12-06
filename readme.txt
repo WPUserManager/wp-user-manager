@@ -8,7 +8,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.9
+Stable Tag: 2.10.10
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -170,6 +170,14 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.10 (6th December 2026) =
+
+- Security: Bracket character references in member text can no longer be turned into shortcodes in Elementor widget and block output
+- Fix: Members-only Group blocks saved with the logged-in state type show to members again, including in excerpts
+- Fix: Login Link widgets saved before 2.10.6 show again on sites without Elementor Pro
+- Fix: A profile link for a member with an email login no longer opens another member's profile
+- Fix: The Elementor plain text clean-up retries posts it couldn't render or save
 
 = 2.10.9 (3rd December 2026) =
 
