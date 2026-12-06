@@ -35,20 +35,26 @@ concurrency:
 jobs:
   e2e:
     if: github.event_name != 'pull_request' || (!startsWith(github.head_ref, 'release/') && github.base_ref != 'master')
-    name: Playwright E2E (PHP ${{ matrix.php }})
+    name: Playwright E2E (PHP ${{ matrix.php }}${{ matrix.wp != 'latest' && format(', WP {0}', matrix.wp) || '' }})
     # Playwright can't install its browsers on Ubuntu 26.04 yet, which ubuntu-latest now is.
     runs-on: ubuntu-24.04
+    continue-on-error: ${{ matrix.wp != 'latest' || matrix.php == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
         php: ${{ fromJSON( github.event_name == 'pull_request' && '["8.3"]' || '["7.4", "8.1", "8.2", "8.3"]' ) }}
+        # Early warning on the next WordPress and on PHP 8.6, which can't fail the run
+        # (continue-on-error). PRs add PHP 8.6 on the pre-release; release and manual runs
+        # also test the pre-release on PHP 8.3. Once it ships, move to the next pre-release.
+        wp: ['latest']
+        include: ${{ fromJSON( github.event_name == 'pull_request' && '[{"php":"8.6","wp":"7.2-RC5"}]' || '[{"php":"8.3","wp":"7.2-RC5"},{"php":"8.6","wp":"7.2-RC5"}]' ) }}
     env:
       # Real Stripe test payments run on one PHP version only: the jobs share one
       # Stripe account, and in parallel they hit its rate limit and receive each
       # other's webhooks. The other versions skip the Stripe payment specs.
-      STRIPE_SECRET_KEY: ${{ matrix.php == '8.3' && secrets.STRIPE_SECRET_KEY || '' }}
-      STRIPE_PUBLISHABLE_KEY: ${{ matrix.php == '8.3' && secrets.STRIPE_PUBLISHABLE_KEY || '' }}
-      WPUM_BILLING_OVERRIDE_KEY: ${{ matrix.php == '8.3' && secrets.WPUM_BILLING_OVERRIDE_KEY || '' }}
+      STRIPE_SECRET_KEY: ${{ matrix.php == '8.3' && matrix.wp == 'latest' && secrets.STRIPE_SECRET_KEY || '' }}
+      STRIPE_PUBLISHABLE_KEY: ${{ matrix.php == '8.3' && matrix.wp == 'latest' && secrets.STRIPE_PUBLISHABLE_KEY || '' }}
+      WPUM_BILLING_OVERRIDE_KEY: ${{ matrix.php == '8.3' && matrix.wp == 'latest' && secrets.WPUM_BILLING_OVERRIDE_KEY || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,7 +109,8 @@ jobs:
       - name: Set wp-env PHP and WordPress versions
         env:
           PHP_VERSION: ${{ matrix.php }}
-          WP_CORE: ${{ inputs.core }}
+          # A pre-release leg uses its zip; otherwise the manual run's core input, if any.
+          WP_CORE: ${{ matrix.wp != 'latest' && format('https://wordpress.org/wordpress-{0}.zip', matrix.wp) || inputs.core }}
         run: |
           jq -n --arg php "$PHP_VERSION" --arg core "$WP_CORE" \
             '{phpVersion: $php} + (if $core == "" then {} else {core: $core} end)' > .wp-env.override.json
@@ -151,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-php${{ matrix.php }}
+          name: playwright-report-php${{ matrix.php }}-wp${{ matrix.wp }}
           path: playwright-report/
           retention-days: 7
 
@@ -159,6 +166,6 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: test-results-php${{ matrix.php }}
+          name: test-results-php${{ matrix.php }}-wp${{ matrix.wp }}
           path: test-results/
           retention-days: 7
