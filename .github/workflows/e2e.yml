@@ -158,7 +158,7 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report-php${{ matrix.php }}-wp${{ matrix.wp }}
+          name: playwright-report-php${{ matrix.php }}${{ matrix.wp != 'latest' && format('-wp{0}', matrix.wp) || '' }}
           path: playwright-report/
           retention-days: 7
 
@@ -166,6 +166,6 @@ jobs:
         uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: test-results-php${{ matrix.php }}-wp${{ matrix.wp }}
+          name: test-results-php${{ matrix.php }}${{ matrix.wp != 'latest' && format('-wp{0}', matrix.wp) || '' }}
           path: test-results/
           retention-days: 7
