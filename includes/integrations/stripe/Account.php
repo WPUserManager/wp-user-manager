@@ -202,6 +202,18 @@ class Account {
 			$user = new User( $user_id );
 			$owes = $user->shouldBeSubscribed() ? ! $user->isSubscribed() : ! $user->isPaid();
 
+			/**
+			 * Whether a user who registered on a paid form still owes a payment. A user who
+			 * owes is redirected to Billing, kept to read-only capabilities, refused on REST
+			 * and denied their WPUM access roles. Return false to exempt someone, for example
+			 * a role that doesn't need to pay. Only runs for users with a plan or the
+			 * payment-required marker; everyone else never owes.
+			 *
+			 * @param bool $owes Whether the user owes a payment.
+			 * @param User $user The user.
+			 */
+			$owes = (bool) apply_filters( 'wpum_stripe_user_owes_payment', $owes, $user );
+
 			self::$checking_payment = false;
 
 			self::$owes_payment[ $user_id ] = $owes;
