@@ -125,4 +125,78 @@ class ElementorWidgetShortcodeTest extends WPUMTestCase {
 		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
 		$this->assertStringContainsString( '&#091;wpum_test_marker&#093;', $html );
 	}
+
+	/**
+	 * Ways a member can write square brackets as character references in a profile field.
+	 *
+	 * @return array
+	 */
+	public function bracket_references() {
+		return array(
+			'decimal'            => array( '&#91;wpum_test_marker&#93;' ),
+			'decimal, padded'    => array( '&#0091;wpum_test_marker&#00093;' ),
+			'decimal, no semi'   => array( '&#91wpum_test_marker&#93 ' ),
+			'hex'                => array( '&#x5b;wpum_test_marker&#x5d;' ),
+			'hex, upper case'    => array( '&#X5B;wpum_test_marker&#X5D;' ),
+			'hex, padded'        => array( '&#x005B;wpum_test_marker&#x05d;' ),
+			'named'              => array( '&lsqb;wpum_test_marker&rsqb;' ),
+			'named, alternative' => array( '&lbrack;wpum_test_marker&rbrack;' ),
+			'mixed'              => array( '&#91;wpum_test_marker]' ),
+		);
+	}
+
+	/**
+	 * A profile field holding bracket references is escaped by esc_html(), which leaves
+	 * existing references alone. Rendered inside Elementor's element cache shortcode,
+	 * unescape_invalid_shortcodes() would turn &#91; and &#93; back into brackets for
+	 * the_content's later pass to run, unless they're written zero-padded.
+	 *
+	 * @dataProvider bracket_references
+	 *
+	 * @param string $value Profile field value.
+	 */
+	public function test_bracket_references_in_a_profile_field_are_not_run_when_rendered_inside_a_shortcode( $value ) {
+		$user_id = self::factory()->user->create();
+		update_user_meta( $user_id, 'description', $value );
+
+		$this->widget_output = '<div class="wpum-description"><p>' . esc_html( get_user_meta( $user_id, 'description', true ) ) . '</p></div>';
+
+		$html = do_shortcode( do_shortcode( '<div class="elementor">[wpum_test_element_cache]</div>' ) );
+
+		$this->assertFalse( $this->shortcode_ran );
+		$this->assertStringNotContainsString( 'SHORTCODE-RAN', $html );
+		$this->assertStringNotContainsString( '[', $html );
+		// unescape_invalid_shortcodes() turns exactly &#91; and &#93; back into brackets. Some
+		// forms reach the output zero-padded, others already neutralised by esc_html (&amp;#91).
+		$this->assertStringNotContainsString( '&#91;', $html );
+		$this->assertStringNotContainsString( '&#93;', $html );
+	}
+
+	/**
+	 * @dataProvider bracket_references
+	 *
+	 * @param string $value HTML with bracket references.
+	 */
+	public function test_bracket_references_are_written_zero_padded( $value ) {
+		$html = wpum_escape_shortcode_brackets( '<p title="' . $value . '">' . $value . '</p>' );
+
+		$rest = str_replace( array( '&#091;', '&#093;' ), '', $html );
+
+		$this->assertStringNotContainsString( '&#', $rest );
+		$this->assertSame( 0, preg_match( '/&[lr](?:sqb|brack);/i', $rest ) );
+		$this->assertSame( 2, substr_count( $html, '&#091;' ) );
+		$this->assertSame( 2, substr_count( $html, '&#093;' ) );
+	}
+
+	public function test_other_character_references_are_unchanged() {
+		$html = '<p>&amp;#91; &#910; &#x5bc; &#x5b0; &amp; &lt;b&gt;</p>';
+
+		$this->assertSame( $html, wpum_escape_shortcode_brackets( $html ) );
+	}
+
+	public function test_bracket_references_in_script_contents_are_unchanged() {
+		$html = '<script>var a = "&#91;";</script><p>&#91;</p>';
+
+		$this->assertSame( '<script>var a = "&#91;";</script><p>&#091;</p>', wpum_escape_shortcode_brackets( $html ) );
+	}
 }

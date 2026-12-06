@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d6c520c23e90d159d30c002de39f7349",
+    "content-hash": "aa868a2a968775d4676ebcca8e5666b2",
     "packages": [
         {
             "name": "brain/cortex",
@@ -1502,22 +1502,23 @@
         },
         {
             "name": "wp-user-manager/wpum-blocks",
-            "version": "1.20",
+            "version": "dev-master",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wpum-blocks.git",
-                "reference": "218543ed972e022546e8b42ae7112ea1c70b140b"
+                "reference": "93b44600335d24d2bc987c871126c5aeaea6710b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/218543ed972e022546e8b42ae7112ea1c70b140b",
-                "reference": "218543ed972e022546e8b42ae7112ea1c70b140b",
+                "url": "https://api.github.com/repos/WPUserManager/wpum-blocks/zipball/93b44600335d24d2bc987c871126c5aeaea6710b",
+                "reference": "93b44600335d24d2bc987c871126c5aeaea6710b",
                 "shasum": ""
             },
             "require": {
                 "composer/installers": "~1.0",
                 "php": ">=5.6"
             },
+            "default-branch": true,
             "type": "library",
             "autoload": {
                 "files": [
@@ -1544,9 +1545,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WPUserManager/wpum-blocks/issues",
-                "source": "https://github.com/WPUserManager/wpum-blocks/tree/1.20"
+                "source": "https://github.com/WPUserManager/wpum-blocks/tree/master"
             },
-            "time": "2026-12-05T20:15:56+00:00"
+            "time": "2026-12-06T08:21:31+00:00"
         },
         {
             "name": "wpbp/widgets-helper",
@@ -8722,6 +8723,7 @@
     "stability-flags": {
         "brain/cortex": 20,
         "wp-user-manager/wp-notices": 20,
+        "wp-user-manager/wpum-blocks": 20,
         "wpbp/widgets-helper": 20
     },
     "prefer-stable": true,
