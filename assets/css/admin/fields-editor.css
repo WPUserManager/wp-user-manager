@@ -20,7 +20,7 @@ body.users_page_wpum-roles #wpum-add-role span.dashicons {
   position: relative;
   top: 3px;
   margin-right: 2px;
-  color: #0071a1;
+  color: var(--wp-admin-theme-color, #0071a1);
 }
 body.users_page_wpum-custom-fields .wpum-icon-button.circular,
 body.users_page_wpum-registration-forms .wpum-icon-button.circular,
@@ -187,7 +187,7 @@ body.users_page_wpum-custom-fields .dashicons-menu:hover,
 body.users_page_wpum-registration-forms .dashicons-menu:hover,
 body.users_page_wpum-roles .dashicons-menu:hover {
   cursor: move;
-  color: #0073aa;
+  color: var(--wp-admin-theme-color, #0073aa);
 }
 body.users_page_wpum-custom-fields .v--modal-overlay,
 body.users_page_wpum-registration-forms .v--modal-overlay,
@@ -433,7 +433,7 @@ body.users_page_wpum-roles #wpum-fields-editor-list .vue-wp-notice {
   color: #00be28;
 }
 .wpum-registration-forms-list table .button .dashicons {
-  color: #0071a1;
+  color: var(--wp-admin-theme-color, #0071a1);
 }
 
 .wpum-registration-form h3 .dashicons {
@@ -590,8 +590,8 @@ body.users_page_wpum-registration-forms .wpum-registration-form #optionskit-navi
 }
 body.users_page_wpum-registration-forms .wpum-registration-form #optionskit-navigation a.router-link-exact-active {
   box-shadow: none;
-  border-bottom: 4px solid #0085ba;
-  color: #0085ba;
+  border-bottom: 4px solid var(--wp-admin-theme-color, #0085ba);
+  color: var(--wp-admin-theme-color, #0085ba);
 }
 body.users_page_wpum-registration-forms .registration-form-settings .registration-form-setting {
   margin-bottom: 10px;
