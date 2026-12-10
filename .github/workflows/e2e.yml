@@ -43,11 +43,13 @@ jobs:
       fail-fast: false
       matrix:
         php: ${{ fromJSON( github.event_name == 'pull_request' && '["8.3"]' || '["7.4", "8.1", "8.2", "8.3"]' ) }}
-        # Early warning on the next WordPress and on PHP 8.6, which can't fail the run
-        # (continue-on-error). PRs add PHP 8.6 on the pre-release; release and manual runs
-        # also test the pre-release on PHP 8.3. Once it ships, move to the next pre-release.
+        # PHP 8.6 is an early warning and can't fail the run (continue-on-error). To test a
+        # WordPress pre-release, add a leg with wp set to its version, e.g. 7.3-RC1: it runs
+        # https://wordpress.org/wordpress-<wp>.zip and can't fail the run either.
         wp: ['latest']
-        include: ${{ fromJSON( github.event_name == 'pull_request' && '[{"php":"8.6","wp":"7.2-RC5"}]' || '[{"php":"8.3","wp":"7.2-RC5"},{"php":"8.6","wp":"7.2-RC5"}]' ) }}
+        include:
+          - php: '8.6'
+            wp: latest
     env:
       # Real Stripe test payments run on one PHP version only: the jobs share one
       # Stripe account, and in parallel they hit its rate limit and receive each
