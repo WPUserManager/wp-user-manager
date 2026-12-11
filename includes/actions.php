@@ -9,6 +9,7 @@
  */
 
 use WPUM\Carbon_Fields\Container;
+use WPUM\Carbon_Fields\Datastore\Empty_Datastore;
 use WPUM\Carbon_Fields\Field;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -929,16 +930,21 @@ function wpum_register_multiple_roles_field() {
 		return;
 	}
 
-	$existing_roles = $profileuser ? $profileuser->roles : array();
+	$existing_roles = $profileuser ? array_values( $profileuser->roles ) : array();
 
 	$roles = array();
 	foreach ( wpum_get_roles( true, true ) as $role ) {
 		$roles[ $role['value'] ] = $role['label'];
 	}
 
+	// The field shows the user's current roles and stores nothing of its own:
+	// wpum_action_profile_update() applies the submitted roles. A stored copy would
+	// go stale whenever roles change elsewhere, and saving the profile would bring
+	// the old roles back.
 	Container::make( 'user_meta', esc_html__( 'User Roles', 'wp-user-manager' ) )
 		->add_fields( array(
 			Field::make( 'multiselect', 'wpum_user_roles', '' )
+				->set_datastore( new Empty_Datastore() )
 				->add_options( $roles )
 				->set_default_value( $existing_roles )
 				->set_classes( 'wpum-multiple-user-roles' )

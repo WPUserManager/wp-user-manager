@@ -135,6 +135,31 @@ test.describe('User Roles Multiselect', () => {
     expect(roles).toContain('editor');
   });
 
+  test('roles changed elsewhere are shown, and saving the profile keeps them', async ({ page }) => {
+    const login = `roles_stale_${Date.now()}`;
+    wpCli(`user create ${login} ${login}@example.com --user_pass=password123 --role=subscriber`);
+    const userId = wpCli(`user get ${login} --field=ID`).trim();
+
+    await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await addRole(page, 'Editor');
+    await page.locator('#submit').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    // Change the role outside the profile screen, as a bulk action or another plugin would.
+    wpCli(`user set-role ${login} author`);
+
+    await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await expect(page.locator('.wpum-multiple-user-roles')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(rolesInput)).toHaveValue('author', { timeout: 5000 });
+
+    await page.locator('#submit').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    expect(wpCli(`user get ${login} --field=roles`).trim()).toBe('author');
+  });
+
   test('roles chosen on Add New User are saved', async ({ page }) => {
     const login = `roles_new_${Date.now()}`;
 
