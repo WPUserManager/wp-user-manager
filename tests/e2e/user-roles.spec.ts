@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { test, expect, wpAdminLogin, wpCli } from './fixtures';
 
 test.describe('User Roles Multiselect', () => {
@@ -100,6 +101,84 @@ test.describe('User Roles Multiselect', () => {
                         fieldContent?.toLowerCase().includes('editor');
 
     expect(hasRoleText).toBeTruthy();
+  });
+
+  // Carbon Fields compacts its fields into one input, so this is the name the browser posts.
+  const rolesInput = 'input[name="carbon_fields_compact_input[_wpum_user_roles]"]';
+
+  async function addRole(page: Page, label: string) {
+    const multiselect = page.locator('.wpum-multiple-user-roles');
+    await expect(multiselect).toBeVisible({ timeout: 10000 });
+
+    await multiselect.locator('.cf-multiselect__control').click();
+    await page.keyboard.type(label);
+    await expect(page.locator('.cf-multiselect__option', { hasText: label }).first()).toBeVisible({ timeout: 5000 });
+    await page.keyboard.press('Enter');
+    await expect(page.locator(rolesInput)).toHaveValue(new RegExp(label.toLowerCase()), { timeout: 5000 });
+  }
+
+  test('roles added on Edit User are saved', async ({ page }) => {
+    const login = `roles_edit_${Date.now()}`;
+    wpCli(`user create ${login} ${login}@example.com --user_pass=password123 --role=subscriber`);
+    const userId = wpCli(`user get ${login} --field=ID`).trim();
+
+    await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    await addRole(page, 'Editor');
+
+    await page.locator('#submit').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    const roles = wpCli(`user get ${login} --field=roles`).trim();
+    expect(roles).toContain('subscriber');
+    expect(roles).toContain('editor');
+  });
+
+  test('roles changed elsewhere are shown, and saving the profile keeps them', async ({ page }) => {
+    const login = `roles_stale_${Date.now()}`;
+    wpCli(`user create ${login} ${login}@example.com --user_pass=password123 --role=subscriber`);
+    const userId = wpCli(`user get ${login} --field=ID`).trim();
+
+    await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await addRole(page, 'Editor');
+    await page.locator('#submit').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    // Change the role outside the profile screen, as a bulk action or another plugin would.
+    wpCli(`user set-role ${login} author`);
+
+    await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await expect(page.locator('.wpum-multiple-user-roles')).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(rolesInput)).toHaveValue('author', { timeout: 5000 });
+
+    await page.locator('#submit').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    expect(wpCli(`user get ${login} --field=roles`).trim()).toBe('author');
+  });
+
+  test('roles chosen on Add New User are saved', async ({ page }) => {
+    const login = `roles_new_${Date.now()}`;
+
+    await page.goto('/wp-admin/user-new.php');
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    await page.locator('#user_login').fill(login);
+    await page.locator('#email').fill(`${login}@example.com`);
+
+    await addRole(page, 'Author');
+    await addRole(page, 'Editor');
+
+    await page.locator('#createusersub').click();
+    await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+
+    const roles = wpCli(`user get ${login} --field=roles`).trim();
+    expect(roles).toContain('author');
+    expect(roles).toContain('editor');
+    expect(roles).not.toContain('subscriber');
   });
 
   test('WP role dropdown shows normally when multiple roles disabled', async ({ page }) => {
