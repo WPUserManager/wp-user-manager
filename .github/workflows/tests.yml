@@ -31,12 +31,20 @@ concurrency:
 jobs:
   wpunit:
     if: github.event_name != 'pull_request' || (!startsWith(github.head_ref, 'release/') && github.base_ref != 'master')
-    name: WPUnit Tests (PHP ${{ matrix.php }})
+    name: WPUnit Tests (PHP ${{ matrix.php }}${{ matrix.wp != 'latest' && format(', WP {0}', matrix.wp) || '' }})
     runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.wp != 'latest' || matrix.php == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
         php: ${{ fromJSON( github.event_name == 'pull_request' && '["8.3"]' || '["7.4", "8.1", "8.2", "8.3"]' ) }}
+        # PHP 8.6 is an early warning and can't fail the run (continue-on-error). To test a
+        # WordPress pre-release, add a leg with wp set to its version, e.g. 7.3-RC1: it runs
+        # https://wordpress.org/wordpress-<wp>.zip and can't fail the run either.
+        wp: ['latest']
+        include:
+          - php: '8.6'
+            wp: latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -96,7 +104,8 @@ jobs:
       - name: Set wp-env PHP and WordPress versions
         env:
           PHP_VERSION: ${{ matrix.php }}
-          WP_CORE: ${{ inputs.core }}
+          # A pre-release leg uses its zip; otherwise the manual run's core input, if any.
+          WP_CORE: ${{ matrix.wp != 'latest' && format('https://wordpress.org/wordpress-{0}.zip', matrix.wp) || inputs.core }}
         run: |
           jq -n --arg php "$PHP_VERSION" --arg core "$WP_CORE" \
             '{phpVersion: $php} + (if $core == "" then {} else {core: $core} end)' > .wp-env.override.json
@@ -109,4 +118,4 @@ jobs:
         run: |
           npx @wordpress/env run tests-cli \
             --env-cwd=/var/www/html/wp-content/plugins/wp-user-manager/tests \
-            bash -c "php ../vendor/bin/codecept run wpunit --no-colors 2>&1"
+            bash -c "php -d register_argc_argv=1 ../vendor/bin/codecept run wpunit --no-colors 2>&1"
