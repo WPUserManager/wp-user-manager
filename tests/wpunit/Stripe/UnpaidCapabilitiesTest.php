@@ -117,6 +117,51 @@ class UnpaidCapabilitiesTest extends WPUMTestCase {
 		remove_filter( 'wpum_stripe_restrict_unpaid_capabilities', '__return_false' );
 	}
 
+	public function test_owes_payment_filter_exempts_a_user() {
+		$user_id = $this->user_with_plan( 'author', 'one_time', false );
+		$exempt  = function ( $owes, $user ) use ( $user_id ) {
+			$this->assertInstanceOf( \WPUserManager\Stripe\Models\User::class, $user );
+
+			return $user->ID === $user_id ? false : $owes;
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $exempt, 10, 2 );
+
+		$this->assertFalse( $this->account->owes_payment( $user_id ) );
+		$this->assertTrue( user_can( $user_id, 'edit_posts' ), 'An exempt user keeps their role capabilities' );
+
+		wp_set_current_user( $user_id );
+		$this->assertSame( array( 'author' ), wpum_get_user_access_roles(), 'An exempt user keeps their access roles' );
+
+		remove_filter( 'wpum_stripe_user_owes_payment', $exempt, 10 );
+	}
+
+	public function test_owes_payment_filter_leaves_other_users_restricted() {
+		$exempt_id = $this->user_with_plan( 'author', 'one_time', false );
+		$other_id  = $this->user_with_plan( 'author', 'one_time', false );
+		$exempt    = function ( $owes, $user ) use ( $exempt_id ) {
+			return $user->ID === $exempt_id ? false : $owes;
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $exempt, 10, 2 );
+
+		$this->assertTrue( $this->account->owes_payment( $other_id ) );
+		$this->assertFalse( user_can( $other_id, 'edit_posts' ) );
+
+		remove_filter( 'wpum_stripe_user_owes_payment', $exempt, 10 );
+	}
+
+	public function test_owes_payment_filter_can_check_capabilities_without_looping() {
+		$user_id = $this->user_with_plan( 'author', 'one_time', false );
+		$by_cap  = function ( $owes, $user ) {
+			// Checking a capability inside the filter must see the real capabilities.
+			return user_can( $user->ID, 'edit_posts' ) ? false : $owes;
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $by_cap, 10, 2 );
+
+		$this->assertFalse( $this->account->owes_payment( $user_id ) );
+
+		remove_filter( 'wpum_stripe_user_owes_payment', $by_cap, 10 );
+	}
+
 	public function test_unpaid_author_cannot_see_role_restricted_content() {
 		wp_set_current_user( $this->user_with_plan( 'author', 'one_time', false ) );
 
