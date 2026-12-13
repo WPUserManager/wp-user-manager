@@ -20,7 +20,7 @@ body.users_page_wpum-roles {
 			position: relative;
 			top: 3px;
 			margin-right: 2px;
-			color: #0071a1;
+			color: var(--wp-admin-theme-color, #0071a1);
 		}
 	}
 
@@ -127,6 +127,11 @@ body.users_page_wpum-roles {
 		}
 	}
 
+	// The editor bundles and wp-optionskit's app.css both ship vue-wp-notice's fixed info colour.
+	.vue-wp-notice.notice-info {
+		border-left-color: var(--wp-admin-theme-color, #00a0d2);
+	}
+
 	.sortable-ghost {
 		background: #fffecc;
 	}
@@ -143,7 +148,7 @@ body.users_page_wpum-roles {
 	.dashicons-menu {
 		&:hover {
 			cursor: move;
-			color: #0073aa;
+			color: var(--wp-admin-theme-color, #0073aa);
 		}
 	}
 
@@ -419,7 +424,7 @@ body.users_page_wpum-roles {
 	}
 
 	table .button .dashicons {
-		color: #0071a1;
+		color: var(--wp-admin-theme-color, #0071a1);
 	}
 }
 
@@ -609,8 +614,8 @@ body.users_page_wpum-registration-forms {
 
 		#optionskit-navigation a.router-link-exact-active {
 			box-shadow: none;
-			border-bottom: 4px solid #0085ba;
-			color: #0085ba;
+			border-bottom: 4px solid var(--wp-admin-theme-color, #0085ba);
+			color: var(--wp-admin-theme-color, #0085ba);
 		}
 	}
 
