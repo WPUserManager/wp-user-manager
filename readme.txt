@@ -8,7 +8,7 @@ Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.10
+Stable Tag: 2.10.11
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -171,6 +171,18 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.11 (13th December 2026) =
+
+- New: `wpum_stripe_user_owes_payment` filter to exempt users from the restrictions for unpaid registrations
+- Fix: Roles chosen with Allow Multiple Roles on the Add New User and Edit User screens are saved again
+- Fix: The role picker on the Edit User screen shows the user's current roles
+- Fix: Role and user restricted blocks that still held an earlier logged in or logged out setting show to permitted members again
+- Fix: Widgets set to show to all users with the user state restriction show again
+- Fix: Paid registration with reCAPTCHA v3 no longer fails when the form takes over two minutes or is submitted again after an error
+- Fix: The paid registration button keeps its own label after an error
+- Fix: The Stripe registration script is no longer served from an old cached copy after an update
+- Tweak: The fields, registration forms and roles editors and WPUM's admin notices follow the admin colour scheme
 
 = 2.10.10 (6th December 2026) =
 
