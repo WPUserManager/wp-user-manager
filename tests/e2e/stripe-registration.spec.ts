@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { type Page, type Request } from '@playwright/test';
 import { test, expect, deleteUser, wpumFrontendLogin } from './fixtures';
 import {
   isStripeConfigured,
@@ -73,7 +73,7 @@ test.describe('Stripe Registration', () => {
       deleteStripeTestProduct(productId);
     }
 
-    for (const login of ['stripe_e2e_redirect', 'stripe_e2e_noplan', `stripe_e2e_sub_${runId}`, `stripe_e2e_cheap_${runId}`, `stripe_e2e_billing_${runId}`]) {
+    for (const login of ['stripe_e2e_redirect', 'stripe_e2e_noplan', 'stripe_e2e_recaptcha', `stripe_e2e_sub_${runId}`, `stripe_e2e_cheap_${runId}`, `stripe_e2e_billing_${runId}`]) {
       deleteRegisteredUser(login);
     }
   });
@@ -234,5 +234,141 @@ test.describe('Stripe Registration', () => {
     } finally {
       configureRegistrationFormWithStripe([prices.subscription, prices.premium]);
     }
+  });
+
+  // Paid registration posts over AJAX, so with reCAPTCHA v3 on the form the script has to
+  // fetch a fresh token at submit time: v3 tokens expire after two minutes and are single use.
+  // The reCAPTCHA Pro addon isn't installed here, so these tests add the markup it renders
+  // and stub window.grecaptcha. The registration call is answered with the error a failed
+  // reCAPTCHA check returns, so no account is created and the form stays on the page.
+  test.describe('reCAPTCHA v3 token', () => {
+    const SITE_KEY = 'e2e-recaptcha-site-key';
+    const STALE_TOKEN = 'e2e-stale-token';
+    const SUBMIT_LABEL = 'Join now';
+    const RECAPTCHA_ERROR = 'Recaptcha validation failed.';
+
+    type ExecuteCall = { siteKey: string; action: string };
+
+    // Each execute() call resolves to a new token (e2e-token-1, e2e-token-2, ...) after a
+    // delay, so a post that didn't wait for it would carry the stale token. With 'reject',
+    // execute() rejects instead.
+    async function stubRecaptcha(page: Page, mode: 'resolve' | 'reject') {
+      await page.addInitScript((mode) => {
+        const w = window as any;
+        w.__wpumRecaptchaCalls = [];
+        w.grecaptcha = {
+          ready: (callback: () => void) => callback(),
+          execute: (siteKey: string, options: { action: string }) => {
+            w.__wpumRecaptchaCalls.push({ siteKey, action: options.action });
+            if (mode === 'reject') {
+              return Promise.reject(new Error('e2e: grecaptcha.execute rejected'));
+            }
+            const token = `e2e-token-${w.__wpumRecaptchaCalls.length}`;
+            return new Promise((resolve) => setTimeout(() => resolve(token), 500));
+          },
+        };
+      }, mode);
+    }
+
+    function executeCalls(page: Page): Promise<ExecuteCall[]> {
+      return page.evaluate(() => (window as any).__wpumRecaptchaCalls);
+    }
+
+    function isRegisterPost(request: Request): boolean {
+      return request.method() === 'POST'
+        && request.url().includes('admin-ajax.php')
+        && new URLSearchParams(request.postData() || '').get('action') === 'wpum_stripe_register';
+    }
+
+    // The script posts the serialized form as the `data` field.
+    function postedToken(request: Request): string | null {
+      const data = new URLSearchParams(request.postData() || '').get('data') || '';
+      return new URLSearchParams(data).get('g-recaptcha-response');
+    }
+
+    async function failRegistration(page: Page) {
+      await page.route(/admin-ajax\.php/, async (route) => {
+        if (!isRegisterPost(route.request())) {
+          await route.continue();
+          return;
+        }
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: false,
+            data: `<div class="wpum-message error">${RECAPTCHA_ERROR}</div>`,
+          }),
+        });
+      });
+    }
+
+    // Fill the form, then add reCAPTCHA Pro's v3 field holding the token it fetched on page
+    // load, and give the button a custom label (as the submit label filter can).
+    async function fillPaidRegistrationWithRecaptcha(page: Page, registerPage: string) {
+      await fillRegistrationForm(page, registerPage, 'stripe_e2e_recaptcha');
+      await page.locator(`input[name="wpum_stripe_plan"][value="${prices.premium}"]`).check();
+      await page.locator('#wpum-submit-registration-form input[name="submit_registration"]').evaluate(
+        (submit, { siteKey, token, label }) => {
+          submit.insertAdjacentHTML(
+            'beforebegin',
+            `<div id="wpum_recaptcha" data-sitekey="${siteKey}"><input type="hidden" id="wpum_recaptcha_token" name="g-recaptcha-response" value="${token}" /></div>`
+          );
+          (submit as HTMLInputElement).value = label;
+        },
+        { siteKey: SITE_KEY, token: STALE_TOKEN, label: SUBMIT_LABEL }
+      );
+    }
+
+    async function submitAndCaptureToken(page: Page): Promise<string | null> {
+      const request = page.waitForRequest(isRegisterPost);
+      await page.locator('input[name="submit_registration"]').click();
+      return postedToken(await request);
+    }
+
+    async function expectErrorAndButtonRestored(page: Page) {
+      await expect(page.locator('.wpum-message.error')).toContainText(RECAPTCHA_ERROR, { timeout: 10000 });
+      const submit = page.locator('input[name="submit_registration"]');
+      await expect(submit).toBeEnabled();
+      await expect(submit).toHaveValue(SUBMIT_LABEL);
+    }
+
+    test('submission waits for a fresh token and keeps the button label after an error', async ({ page, registerPage }) => {
+      await stubRecaptcha(page, 'resolve');
+      await failRegistration(page);
+      await fillPaidRegistrationWithRecaptcha(page, registerPage);
+
+      expect(await submitAndCaptureToken(page)).toBe('e2e-token-1');
+      expect(await executeCalls(page)).toEqual([{ siteKey: SITE_KEY, action: 'register' }]);
+
+      await expectErrorAndButtonRestored(page);
+    });
+
+    test('a retry after a validation error posts a new token', async ({ page, registerPage }) => {
+      await stubRecaptcha(page, 'resolve');
+      await failRegistration(page);
+      await fillPaidRegistrationWithRecaptcha(page, registerPage);
+
+      const firstToken = await submitAndCaptureToken(page);
+      await expectErrorAndButtonRestored(page);
+
+      const secondToken = await submitAndCaptureToken(page);
+      expect(firstToken).toBe('e2e-token-1');
+      expect(secondToken).toBe('e2e-token-2');
+      expect(await executeCalls(page)).toHaveLength(2);
+
+      await expectErrorAndButtonRestored(page);
+    });
+
+    test('a rejected execute() still posts the form', async ({ page, registerPage }) => {
+      await stubRecaptcha(page, 'reject');
+      await failRegistration(page);
+      await fillPaidRegistrationWithRecaptcha(page, registerPage);
+
+      // The field keeps the token from page load, and the server decides.
+      expect(await submitAndCaptureToken(page)).toBe(STALE_TOKEN);
+      expect(await executeCalls(page)).toHaveLength(1);
+
+      await expectErrorAndButtonRestored(page);
+    });
   });
 });
