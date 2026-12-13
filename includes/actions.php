@@ -9,6 +9,7 @@
  */
 
 use WPUM\Carbon_Fields\Container;
+use WPUM\Carbon_Fields\Datastore\Empty_Datastore;
 use WPUM\Carbon_Fields\Field;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -929,16 +930,21 @@ function wpum_register_multiple_roles_field() {
 		return;
 	}
 
-	$existing_roles = $profileuser ? $profileuser->roles : array();
+	$existing_roles = $profileuser ? array_values( $profileuser->roles ) : array();
 
 	$roles = array();
 	foreach ( wpum_get_roles( true, true ) as $role ) {
 		$roles[ $role['value'] ] = $role['label'];
 	}
 
+	// The field shows the user's current roles and stores nothing of its own:
+	// wpum_action_profile_update() applies the submitted roles. A stored copy would
+	// go stale whenever roles change elsewhere, and saving the profile would bring
+	// the old roles back.
 	Container::make( 'user_meta', esc_html__( 'User Roles', 'wp-user-manager' ) )
 		->add_fields( array(
 			Field::make( 'multiselect', 'wpum_user_roles', '' )
+				->set_datastore( new Empty_Datastore() )
 				->add_options( $roles )
 				->set_default_value( $existing_roles )
 				->set_classes( 'wpum-multiple-user-roles' )
@@ -1053,6 +1059,35 @@ function wpum_prevent_caching_form_pages() {
 add_action( 'template_redirect', 'wpum_prevent_caching_form_pages', 0 );
 
 /**
+ * Get the roles submitted from the multiple user roles field.
+ *
+ * Carbon Fields compacts its fields into one array input by default, so the browser posts the
+ * field as carbon_fields_compact_input[_wpum_user_roles]. A plain _wpum_user_roles is still read
+ * when there is no compacted value.
+ *
+ * @return string|null Roles separated by "|", or null when the field wasn't submitted.
+ */
+function wpum_get_posted_user_roles() {
+	$compact_key = defined( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) ? constant( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) : 'carbon_fields_compact_input';
+
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- WordPress checks the user screen's nonce before profile_update and user_register.
+	if ( isset( $_POST[ $compact_key ]['_wpum_user_roles'] ) ) {
+		$roles = wp_unslash( $_POST[ $compact_key ]['_wpum_user_roles'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
+	} elseif ( isset( $_POST['_wpum_user_roles'] ) ) {
+		$roles = wp_unslash( $_POST['_wpum_user_roles'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
+	} else {
+		return null;
+	}
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+
+	if ( ! is_string( $roles ) ) {
+		return null;
+	}
+
+	return sanitize_text_field( $roles );
+}
+
+/**
  * @param int          $user_id
  * @param WP_User|null $old_user_data The user before the save, on profile_update. WordPress may
  *                                    already have replaced the roles by then.
@@ -1063,11 +1098,11 @@ function wpum_action_profile_update( $user_id, $old_user_data = null ) {
 		return;
 	}
 
-	if ( isset( $_POST['_wpum_user_roles'] ) && current_user_can( 'promote_user', $user_id ) ) { // phpcs:ignore
+	$roles = wpum_get_posted_user_roles();
+
+	if ( null !== $roles && current_user_can( 'promote_user', $user_id ) ) {
 
 		$user = get_user_by( 'ID', $user_id );
-
-		$roles = sanitize_text_field( wp_unslash( $_POST['_wpum_user_roles'] ) ); // phpcs:ignore
 
 		if ( '' === $roles ) {
 			return;

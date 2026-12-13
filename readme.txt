@@ -4,11 +4,11 @@ Plugin URI: https://wpusermanager.com
 Contributors: wpusermanager, polevaultweb, alessandro.tesoro
 Tags: registration form, login form, user profile, member directory, membership
 Requires at least: 4.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.10
+Stable Tag: 2.10.11
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -72,6 +72,7 @@ For more advanced functionality check out the [pricing page](https://wpusermanag
 - [Social Login & Registration](https://wpusermanager.com/addons/social-login/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Allow your users to quickly login and register with their favorite social network account, Facebook, Twitter, Instagram & LinkedIn
 - [Private Content](https://wpusermanager.com/addons/private-content/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Provide private content for all your users, as well as user specific content so you can tailor for each member
 - [Mailchimp](https://wpusermanager.com/addons/mailchimp/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Sync users with Mailchimp upon registration & more
+- [Zapier](https://wpusermanager.com/addons/zapier/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Connect WP User Manager to thousands of apps. Send registrations, logins, profile and group changes to Zapier, and let your Zaps find members and manage their groups
 - [Google reCAPTCHA](https://wpusermanager.com/addons/recaptcha?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Stop spam registrations on your website for free
 - [Content Restriction Plus](https://wpusermanager.com/addons/content-restriction/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): One-click restriction to posts, pages and custom post types
 - [Likes](https://wpusermanager.com/addons/likes/?utm_source=wordpress.org&utm_medium=free%20plugin%20listing&utm_campaign=WP%20User%20Manager): Allow your users to like posts, pages and other content
@@ -139,7 +140,7 @@ Please refer to the [official documentation](https://docs.wpusermanager.com/arti
 
 = Where do I report security bugs found in this plugin? =
 
-Please report security bugs found in the source code of the WP User Manager plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/wp-user-manager/). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin. For further details, see our [security policy](https://github.com/WPUserManager/wp-user-manager/blob/develop/.github/SECURITY.md).
+Please report security bugs found in the source code of the WP User Manager plugin through the [Patchstack Vulnerability Disclosure Program](https://patchstack.com/database/vdp/wp-user-manager/). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin. For further details, see our [security policy](https://wpusermanager.com/security-policy/).
 
 = Does the plugin send my email address anywhere? =
 
@@ -170,6 +171,18 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.11 (13th December 2026) =
+
+- New: `wpum_stripe_user_owes_payment` filter to exempt users from the restrictions for unpaid registrations
+- Fix: Roles chosen with Allow Multiple Roles on the Add New User and Edit User screens are saved again
+- Fix: The role picker on the Edit User screen shows the user's current roles
+- Fix: Role and user restricted blocks that still held an earlier logged in or logged out setting show to permitted members again
+- Fix: Widgets set to show to all users with the user state restriction show again
+- Fix: Paid registration with reCAPTCHA v3 no longer fails when the form takes over two minutes or is submitted again after an error
+- Fix: The paid registration button keeps its own label after an error
+- Fix: The Stripe registration script is no longer served from an old cached copy after an update
+- Tweak: The fields, registration forms and roles editors and WPUM's admin notices follow the admin colour scheme
 
 = 2.10.10 (6th December 2026) =
 

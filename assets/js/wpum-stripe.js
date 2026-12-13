@@ -1,6 +1,6 @@
-/*! WP User Manager - v2.9
+/*! WP User Manager - v2.10.10
  * https://wpusermanager.com
- * Copyright (c) 2023; * Licensed GPLv2+ */
+ * Copyright (c) 2026; * Licensed GPLv2+ */
 (function($) {
 
 	$( document ).ready( function() {
@@ -15,37 +15,56 @@
 			$('.wpum-message').remove();
 
 			var $submit = $("input[type=submit]",this);
+			var submitLabel = $submit.val();
 			$submit.attr('disabled', 'disabled').css('opacity', '0.8').val('Registering...');
 			var self = this;
 
-			var data = $( this ).serialize();
-			data = data + '&' + $submit.attr('name') + '=1';
+			function register() {
+				var data = $( self ).serialize();
+				data = data + '&' + $submit.attr('name') + '=1';
 
-			$.post( wpum_stripe.ajaxurl, {
-					action: 'wpum_stripe_register',
-					data: data
-				},
-				function( response ) {
-					if ( !response.success && response.data ) {
-						$( self ).before( response.data );
-						$submit.removeAttr( 'disabled' ).css( 'opacity', '1' ).val( 'Register' );
-						return;
-					}
+				$.post( wpum_stripe.ajaxurl, {
+						action: 'wpum_stripe_register',
+						data: data
+					},
+					function( response ) {
+						if ( !response.success && response.data ) {
+							$( self ).before( response.data );
+							$submit.removeAttr( 'disabled' ).css( 'opacity', '1' ).val( submitLabel );
+							return;
+						}
 
-					if ( response.data.id ) {
-						const stripe = Stripe( wpum_stripe.stripe );
+						if ( response.data.id ) {
+							const stripe = Stripe( wpum_stripe.stripe );
 
-						stripe.redirectToCheckout( {
-							sessionId: response.data.id,
-						} );
-					} else {
-						window.location.href = '/';
-					}
-				} )
-				.fail( function() {
-					alert( "error" );
-					$submit.removeAttr('disabled').css('opacity', '1').val('Register');
-				} );
+							stripe.redirectToCheckout( {
+								sessionId: response.data.id,
+							} );
+						} else {
+							window.location.href = '/';
+						}
+					} )
+					.fail( function() {
+						alert( "error" );
+						$submit.removeAttr('disabled').css('opacity', '1').val( submitLabel );
+					} );
+			}
+
+			// reCAPTCHA v3 tokens expire after two minutes and can only be used once, so the
+			// token WPUM reCAPTCHA Pro fetches on page load fails for slow forms and every retry.
+			// Fetch a fresh one at submit time.
+			var siteKey = $( '#wpum_recaptcha', self ).data( 'sitekey' );
+			if ( ! siteKey || ! window.grecaptcha || ! grecaptcha.execute ) {
+				register();
+				return;
+			}
+
+			grecaptcha.ready( function() {
+				grecaptcha.execute( siteKey, { action: 'register' } ).then( function( token ) {
+					$( 'input[name="g-recaptcha-response"]', self ).val( token );
+					register();
+				}, register );
+			} );
 		} );
 
 		$( '#wpum-stripe-manage-billing').on('click', function(e) {

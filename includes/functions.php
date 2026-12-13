@@ -1416,12 +1416,12 @@ function wpum_custom_admin_notice_inline_css() {
 	?>
 	<style>
 		.notice.wpum-notice {
-			border-left-color: #008ec2 !important;
+			border-left-color: var(--wp-admin-theme-color, #008ec2) !important;
 			padding: 20px;
 		}
 
 		.rtl .notice.wpum-notice {
-			border-right-color: #008ec2 !important;
+			border-right-color: var(--wp-admin-theme-color, #008ec2) !important;
 		}
 
 		.notice.notice.wpum-notice .wpum-notice-inner {

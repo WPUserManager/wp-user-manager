@@ -244,7 +244,7 @@ class SubscriptionPlanCheck {
 		}
 
 		/* translators: %d the number of members. */
-		$message .= '<details style="margin: 0.5em 0;"><summary style="cursor: pointer; color: #2271b1;">' . esc_html( sprintf( _n( 'Show %d member', 'Show %d members', $count, 'wp-user-manager' ), $count ) ) . '</summary>';
+		$message .= '<details style="margin: 0.5em 0;"><summary style="cursor: pointer; color: var(--wp-admin-theme-color, #2271b1);">' . esc_html( sprintf( _n( 'Show %d member', 'Show %d members', $count, 'wp-user-manager' ), $count ) ) . '</summary>';
 		$message .= '<ul style="list-style: disc; padding-left: 1.5em;">' . implode( '', $items ) . '</ul>';
 		$message .= '<p><a href="' . esc_url( $this->check_again_url() ) . '">' . esc_html__( 'Check again', 'wp-user-manager' ) . '</a></p></details>';
 

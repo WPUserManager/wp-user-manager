@@ -32,15 +32,18 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 	}
 
 	public function _tearDown() {
-		unset( $_POST['_wpum_user_roles'] );
+		unset( $_POST['_wpum_user_roles'], $_POST['carbon_fields_compact_input'] );
 		wpum_delete_option( 'allow_multiple_user_roles' );
 		remove_role( 'promoter' );
 
 		parent::_tearDown();
 	}
 
+	/**
+	 * Post the roles the way the browser does: Carbon Fields compacts its fields into one input.
+	 */
 	protected function post_roles( $user_id, $roles ) {
-		$_POST['_wpum_user_roles'] = $roles;
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => $roles );
 
 		wpum_action_profile_update( $user_id );
 
@@ -109,7 +112,7 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 
 		$member->remove_role( 'editor' );
 
-		$_POST['_wpum_user_roles'] = 'subscriber';
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'subscriber' );
 		wpum_action_profile_update( $this->member, $before );
 
 		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), get_userdata( $this->member )->roles );
@@ -144,6 +147,69 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 		wp_set_current_user( 0 );
 
 		$roles = $this->post_roles( $this->member, 'administrator' );
+
+		$this->assertSame( array( 'subscriber' ), array_values( $roles ) );
+	}
+
+	/**
+	 * Issue 608: on Users > Add New the roles arrive in Carbon Fields' compact input, and
+	 * WordPress has already given the user the default role.
+	 */
+	public function test_issue_608_a_new_user_gets_the_roles_from_the_compact_input() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'author|editor' );
+
+		$user_id = wp_insert_user(
+			array(
+				'user_login' => 'issue608',
+				'user_email' => 'issue608@example.com',
+				'user_pass'  => 'password',
+				'role'       => 'subscriber',
+			)
+		);
+
+		$this->assertEqualsCanonicalizing( array( 'author', 'editor' ), get_userdata( $user_id )->roles );
+	}
+
+	/**
+	 * Issue 608: on Users > Edit User the roles arrive in Carbon Fields' compact input.
+	 */
+	public function test_issue_608_an_updated_user_gets_the_roles_from_the_compact_input() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'subscriber|editor' );
+
+		wp_update_user(
+			array(
+				'ID'         => $this->member,
+				'first_name' => 'Member',
+			)
+		);
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), get_userdata( $this->member )->roles );
+	}
+
+	public function test_a_plain_roles_field_is_still_read() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['_wpum_user_roles'] = 'subscriber|editor';
+
+		wpum_action_profile_update( $this->member );
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), get_userdata( $this->member )->roles );
+	}
+
+	public function test_the_compact_input_wins_over_a_plain_roles_field() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['_wpum_user_roles'] = 'author';
+
+		$roles = $this->post_roles( $this->member, 'subscriber|editor' );
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), $roles );
+	}
+
+	public function test_a_roles_value_that_is_not_a_string_changes_nothing() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$roles = $this->post_roles( $this->member, array( 'administrator' ) );
 
 		$this->assertSame( array( 'subscriber' ), array_values( $roles ) );
 	}

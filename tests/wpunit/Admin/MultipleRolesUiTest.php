@@ -68,6 +68,47 @@ class MultipleRolesUiTest extends WPUMTestCase {
 	}
 
 	/**
+	 * The roles field must not keep its own copy of the roles. A stored copy showed
+	 * instead of the user's real roles, and saving the profile put it back.
+	 */
+	public function test_roles_field_stores_nothing_in_user_meta() {
+		global $pagenow;
+		$original_pagenow = $pagenow;
+		$pagenow          = 'user-edit.php';
+
+		wpum_register_multiple_roles_field();
+
+		$pagenow = $original_pagenow;
+
+		$field = null;
+		$repository = \WPUM\Carbon_Fields\Carbon_Fields::resolve( 'container_repository' );
+		foreach ( array_reverse( $repository->get_containers() ) as $container ) {
+			foreach ( $container->get_fields() as $container_field ) {
+				if ( 'wpum_user_roles' === $container_field->get_base_name() ) {
+					$field = $container_field;
+					break 2;
+				}
+			}
+		}
+
+		$this->assertNotNull( $field, 'The roles field should be registered on user-edit.php.' );
+		$this->assertInstanceOf( \WPUM\Carbon_Fields\Datastore\Empty_Datastore::class, $field->get_datastore() );
+
+		$user_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		$field->get_datastore()->set_object_id( $user_id );
+		$field->set_value( array( 'editor' ) );
+		$field->save();
+
+		$stored = array_filter(
+			array_keys( get_user_meta( $user_id ) ),
+			function ( $key ) {
+				return 0 === strpos( $key, '_wpum_user_roles' );
+			}
+		);
+		$this->assertEmpty( $stored, 'Saving the roles field should not write user meta.' );
+	}
+
+	/**
 	 * The multiple roles field registration function should exist.
 	 */
 	public function test_multiselect_field_registered_when_multiple_roles_enabled() {
