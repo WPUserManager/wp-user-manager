@@ -167,6 +167,11 @@ body.users_page_wpum-roles #wpum-fields-editor-wrapper .vue-wp-notice {
   margin-right: 0;
   margin-bottom: 20px;
 }
+body.users_page_wpum-custom-fields .vue-wp-notice.notice-info,
+body.users_page_wpum-registration-forms .vue-wp-notice.notice-info,
+body.users_page_wpum-roles .vue-wp-notice.notice-info {
+  border-left-color: var(--wp-admin-theme-color, #00a0d2);
+}
 body.users_page_wpum-custom-fields .sortable-ghost,
 body.users_page_wpum-registration-forms .sortable-ghost,
 body.users_page_wpum-roles .sortable-ghost {

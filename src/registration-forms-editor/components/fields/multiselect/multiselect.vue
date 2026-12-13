@@ -79,6 +79,26 @@
 		background: transparent;
 	}
 }
+
+// wp-optionskit's app.css loads after this bundle with the same .opk-form table
+// selectors and fixed colours, so scope the theme colours to the page to win.
+body.users_page_wpum-registration-forms .opk-form table {
+	.multiselect__option--highlight {
+		background: var(--wp-admin-theme-color, #0073aa);
+		&:after {
+			background: var(--wp-admin-theme-color, #0073aa);
+		}
+	}
+	.multiselect__tags-wrap .multiselect__tag {
+		background: var(--wp-admin-theme-color, #0085ba);
+	}
+	.multiselect__spinner {
+		&:before,
+		&:after {
+			border-color: var(--wp-admin-theme-color, #0085ba) transparent transparent;
+		}
+	}
+}
 </style>
 
 <script>
