@@ -1,11 +1,11 @@
-/*! WP User Manager - v2.10.10
+/*! WP User Manager - v2.10.11
  * https://wpusermanager.com
  * Copyright (c) 2026; * Licensed GPLv2+ */
 (function($) {
 
 	$( document ).ready( function() {
 
-		$('.wpum-registration-form form').submit(function(e){
+		$('.wpum-registration-form form').on('submit', function(e){
 			if ( ! $('input[name="wpum_stripe_plan"]').length ) {
 				return;
 			}
