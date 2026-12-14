@@ -90,7 +90,7 @@ class WPUM_Field_Group {
 			return;
 		}
 
-		if ( is_a( $_id_or_group, 'WPUM_Field_Group' ) ) {
+		if ( $_id_or_group instanceof WPUM_Field_Group ) {
 			$group = $_id_or_group;
 		} else {
 			$_id_or_group = intval( $_id_or_group );
