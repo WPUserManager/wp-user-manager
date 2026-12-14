@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * The class that stores the DB field object.
  *
- * add() copies every argument onto the object, including keys such as metas.
+ * The add() method copies every argument onto the object, including keys such as metas.
  */
 #[\AllowDynamicProperties]
 class WPUM_Field {
