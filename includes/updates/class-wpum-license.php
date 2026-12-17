@@ -77,6 +77,18 @@ class WPUM_License {
 	private $api_url;
 
 	/**
+	 * Option holding the license key that every addon uses unless it has its own key.
+	 */
+	const SHARED_KEY_OPTION = '_wpum_license_key';
+
+	/**
+	 * Every addon license on this site, by shortname.
+	 *
+	 * @var WPUM_License[]
+	 */
+	protected static $instances = array();
+
+	/**
 	 * Construction function.
 	 *
 	 * @param string      $file      file path.
@@ -107,10 +119,142 @@ class WPUM_License {
 		}
 
 		$this->item_shortname = 'wpum_' . preg_replace( '/[^a-zA-Z0-9_\s]/', '', str_replace( ' ', '_', strtolower( $this->item_name ) ) );
-		$this->license        = trim( get_option( '_' . $this->item_shortname . '_license_key', '' ) );
+		$this->license        = $this->get_saved_license_key();
+
+		self::$instances[ $this->item_shortname ] = $this;
 
 		$this->includes();
 		$this->hooks();
+	}
+
+	/**
+	 * Every addon license on this site, by shortname.
+	 *
+	 * @return WPUM_License[]
+	 */
+	public static function get_instances() {
+		return self::$instances;
+	}
+
+	/**
+	 * The addon's name.
+	 *
+	 * @return string
+	 */
+	public function get_item_name() {
+		return $this->item_name;
+	}
+
+	/**
+	 * Option holding this addon's own license key.
+	 *
+	 * @return string
+	 */
+	public function get_key_option_name() {
+		return '_' . $this->item_shortname . '_license_key';
+	}
+
+	/**
+	 * Whether this addon has its own key, rather than using the shared license key.
+	 *
+	 * @return bool
+	 */
+	public function has_own_license_key() {
+		return '' !== trim( (string) get_option( $this->get_key_option_name(), '' ) );
+	}
+
+	/**
+	 * The key this addon uses: its own key if it has one, otherwise the shared license key.
+	 *
+	 * @return string
+	 */
+	protected function get_saved_license_key() {
+		$own = trim( (string) get_option( $this->get_key_option_name(), '' ) );
+
+		if ( '' !== $own ) {
+			return $own;
+		}
+
+		return trim( (string) get_option( self::SHARED_KEY_OPTION, '' ) );
+	}
+
+	/**
+	 * Move a key that every addon shares into the shared license key field, once.
+	 *
+	 * Before the shared field, a site with a bundle had the same key in every addon's box.
+	 * When two or more addons have keys, all the same, and the shared field is empty, the key moves to
+	 * the shared field and the addon boxes are emptied, so each addon keeps using that key.
+	 * Different keys are left where they are.
+	 *
+	 * @return void
+	 */
+	public static function maybe_move_shared_key() {
+		if ( empty( self::$instances ) || get_option( 'wpum_license_key_moved' ) ) {
+			return;
+		}
+
+		update_option( 'wpum_license_key_moved', 1, false );
+
+		if ( '' !== trim( (string) get_option( self::SHARED_KEY_OPTION, '' ) ) ) {
+			return;
+		}
+
+		$keys = array();
+		foreach ( self::$instances as $instance ) {
+			$key = trim( (string) get_option( $instance->get_key_option_name(), '' ) );
+			if ( '' !== $key ) {
+				$keys[ $instance->get_key_option_name() ] = $key;
+			}
+		}
+
+		// Two or more addons with the same key. A single addon's key stays in its own box.
+		if ( count( $keys ) < 2 || 1 !== count( array_unique( $keys ) ) ) {
+			return;
+		}
+
+		update_option( self::SHARED_KEY_OPTION, reset( $keys ) );
+
+		foreach ( array_keys( $keys ) as $option ) {
+			update_option( $option, '' );
+		}
+	}
+
+	/**
+	 * Forget the cached license status and update details, so the next request asks the store again.
+	 *
+	 * @return void
+	 */
+	public function clear_cached_status() {
+		delete_site_transient( $this->item_shortname . '_license_data' );
+
+		// The updater's cache key, see WPUM_EDD_SL_Plugin_Updater::__construct().
+		delete_option( 'edd_sl_' . md5( serialize( basename( $this->file, '.php' ) . $this->license . false ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_serialize
+	}
+
+	/**
+	 * This addon's license status, as the store last reported it.
+	 *
+	 * @return string A store status such as `valid` or `expired`, `error` if the store couldn't be reached, or `empty` with no key.
+	 */
+	public function get_status() {
+		return $this->get_status_from_data( $this->get_license_data() );
+	}
+
+	/**
+	 * @param array $license_data
+	 *
+	 * @return string
+	 */
+	protected function get_status_from_data( $license_data ) {
+		if ( isset( $license_data['status'] ) ) {
+			return $license_data['status'];
+		}
+
+		if ( isset( $license_data['error'] ) ) {
+			return 'error';
+		}
+
+		return 'empty';
 	}
 
 	/**
@@ -159,12 +303,18 @@ class WPUM_License {
 	 */
 	public function settings( $settings ) {
 		$license_data = $this->get_license_data();
-		$status       = isset( $license_data['status'] ) ? $license_data['status'] : 'empty';
+		$status       = $this->get_status_from_data( $license_data );
 		$expires      = isset( $license_data['expires'] ) ? $license_data['expires'] : '';
 
 		// translators: %1$s wpum addon name
-		$new_settings[] = Field::make( 'text', $this->item_shortname . '_license_key', sprintf( __( '%1$s License Key', 'wp-user-manager' ), $this->item_name ) )
-								->set_help_text( $this->get_status_notice( $status, $expires ) );
+		$field = Field::make( 'text', $this->item_shortname . '_license_key', sprintf( __( '%1$s License Key', 'wp-user-manager' ), $this->item_name ) )
+						->set_help_text( $this->get_status_notice( $status, $expires ) );
+
+		if ( ! $this->has_own_license_key() ) {
+			$field->set_attribute( 'placeholder', __( 'Uses the license key above', 'wp-user-manager' ) );
+		}
+
+		$new_settings[] = $field;
 
 		return array_merge( $settings, $new_settings );
 	}
@@ -189,8 +339,9 @@ class WPUM_License {
 		}
 
 		// Carbon Fields 3 posts compacted input, so the key is no longer at $_POST['_{shortname}_license_key'].
-		// The field has already been saved by the time this runs, so read it back from the DB.
-		$license = sanitize_text_field( trim( get_option( '_' . $this->item_shortname . '_license_key', '' ) ) );
+		// The fields have already been saved by the time this runs, so read the key back from the DB:
+		// the addon's own key, or the shared license key when it has none.
+		$license = sanitize_text_field( $this->get_saved_license_key() );
 
 		if ( empty( $license ) ) {
 			return;
@@ -540,7 +691,7 @@ class WPUM_License {
 		$has_update = isset( $plugin_data['new_version'] ) && version_compare( $plugin_data['Version'], $plugin_data['new_version'] ) === -1;
 
 		$license_data   = $this->get_license_data();
-		$licence_status = isset( $license_data['status'] ) ? $license_data['status'] : 'empty';
+		$licence_status = $this->get_status_from_data( $license_data );
 		$expires        = isset( $license_data['expires'] ) ? $license_data['expires'] : '';
 
 		if ( 'active' === $licence_status ) {
@@ -621,7 +772,7 @@ class WPUM_License {
 		}
 
 		$license_data = $this->get_license_data();
-		$status       = isset( $license_data['status'] ) ? $license_data['status'] : 'empty';
+		$status       = $this->get_status_from_data( $license_data );
 
 		if ( 'expired' === $status ) {
 			// translators: %1$s renewal URL
@@ -665,19 +816,30 @@ class WPUM_License {
 				$message = sprintf( __( 'Your license key has been disabled. <a href="%s" target="_blank">Please contact support</a>.', 'wp-user-manager' ), 'https://wpusermanager.com/contact/' );
 				break;
 			case 'missing':
+			case 'invalid':
 				$message = __( 'Invalid license. Please double-check the license and try again.', 'wp-user-manager' );
 				break;
-			case 'invalid':
+			case 'inactive':
 			case 'site_inactive':
 				$message = __( 'Your license is not active for this site.', 'wp-user-manager' );
 				break;
 			case 'item_name_mismatch':
-				// translators: %s wpum addon name
-				$message = sprintf( __( 'This appears to be an invalid license key for %s. Please double-check the license and try again.', 'wp-user-manager' ), $this->item_name );
+			case 'invalid_item_id':
+			case 'key_mismatch':
+			case 'license_not_activable':
+				$message = $this->wrong_key_message();
 				break;
 			case 'no_activations_left':
 				$message = __( 'Your license key has reached its activation limit.', 'wp-user-manager' );
 				break;
+			case 'error':
+				$message = $this->store_unreachable_message();
+				break;
+			case 'valid':
+			case 'empty':
+				break;
+			default:
+				$message = $this->unknown_status_message( $status );
 		}
 
 		return $message;
@@ -698,7 +860,8 @@ class WPUM_License {
 		}
 
 		if ( ! empty( $message ) ) {
-			$message = '<div class="wpum-license-message is-alt ' . $status_class . ' ' . $status . '"><p>' . $message . '</p></div>';
+			// Prefixed: a bare status such as `error` or `updated` is a class that WordPress moves to the top of the page.
+			$message = '<div class="wpum-license-message is-alt ' . $status_class . ' wpum-license-status-' . sanitize_html_class( $status ) . '"><p>' . $message . '</p></div>';
 		}
 
 		if ( 'valid' === $status ) {
@@ -736,15 +899,21 @@ class WPUM_License {
 				$message = sprintf( __( 'Your license key has been disabled. <a href="%s">Please contact support</a>.', 'wp-user-manager' ), 'https://wpusermanager.com/contact/' );
 				break;
 			case 'missing':
+			case 'invalid':
 				$message = __( 'Invalid license. Please double-check the license and try again.', 'wp-user-manager' );
 				break;
-			case 'invalid':
+			case 'inactive':
 			case 'site_inactive':
 				$message = __( 'Your license is not active for this site. Please click \'Save Changes\' to activate. ', 'wp-user-manager' );
 				break;
 			case 'item_name_mismatch':
-				// translators: %s wpum addon name
-				$message = sprintf( __( 'This appears to be an invalid license key for %s. Please double-check the license and try again.', 'wp-user-manager' ), $this->item_name );
+			case 'invalid_item_id':
+			case 'key_mismatch':
+			case 'license_not_activable':
+				$message = $this->wrong_key_message();
+				break;
+			case 'error':
+				$message = $this->store_unreachable_message();
 				break;
 			case 'no_activations_left':
 				// translators: %1$s wpum subscription url %2$s wpum purchase history url
@@ -752,10 +921,41 @@ class WPUM_License {
 				break;
 		}
 
-		if ( empty( $message ) && 'valid' !== $status ) {
-			return '';
+		if ( empty( $message ) && ! in_array( $status, array( 'valid', 'empty' ), true ) ) {
+			$message = $this->unknown_status_message( $status );
 		}
 
 		return $message;
+	}
+
+	/**
+	 * Message for a key that belongs to another product.
+	 *
+	 * @return string
+	 */
+	protected function wrong_key_message() {
+		// translators: %1$s wpum addon name, %2$s URL of the customer's licenses
+		return sprintf( __( 'This key is not for %1$s. Enter your bundle license key, or the %1$s key from <a href="%2$s" target="_blank">your account</a>.', 'wp-user-manager' ), $this->item_name, 'https://wpusermanager.com/checkout/purchase-history/' );
+	}
+
+	/**
+	 * Message for when the license store couldn't be reached.
+	 *
+	 * @return string
+	 */
+	protected function store_unreachable_message() {
+		return __( 'We couldn\'t reach wpusermanager.com to check this license. Please try again in a few minutes.', 'wp-user-manager' );
+	}
+
+	/**
+	 * Message for a status this class doesn't know, so it never shows as blank.
+	 *
+	 * @param string $status
+	 *
+	 * @return string
+	 */
+	protected function unknown_status_message( $status ) {
+		// translators: %s license status from the store
+		return sprintf( __( 'This license could not be activated (%s).', 'wp-user-manager' ), esc_html( $status ) );
 	}
 }

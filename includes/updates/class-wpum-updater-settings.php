@@ -36,6 +36,7 @@ class WPUM_Updater_Settings {
 		add_action( 'admin_enqueue_scripts', array( $this, 'license_scripts' ) );
 		add_action( 'carbon_fields_register_fields', array( $this, 'license_settings_panel' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
+		add_action( 'admin_init', array( $this, 'handle_recheck' ) );
 		add_action( 'admin_footer', array( $this, 'remove_query_args' ) );
 	}
 
@@ -64,13 +65,95 @@ class WPUM_Updater_Settings {
 	 */
 	private function get_registered_fields() {
 
-		$settings = apply_filters( 'wpum_licenses_register_addon_settings', array() );
-
-		if ( ! empty( $settings ) ) {
-			$settings[] = Field::make( 'hidden', 'wpum_license_submission' );
+		if ( class_exists( 'WPUM_License' ) ) {
+			WPUM_License::maybe_move_shared_key();
 		}
 
-		return $settings;
+		$settings = apply_filters( 'wpum_licenses_register_addon_settings', array() );
+
+		if ( empty( $settings ) ) {
+			return $settings;
+		}
+
+		$shared = Field::make( 'text', 'wpum_license_key', esc_html__( 'License key', 'wp-user-manager' ) )
+			->set_help_text( $this->get_shared_key_help() );
+
+		$addons_intro = Field::make( 'html', 'wpum_addon_license_keys_intro', '' )
+			->set_html( '<h3>' . esc_html__( 'Addon license keys', 'wp-user-manager' ) . '</h3><p>' . esc_html__( 'Only needed for an addon with its own key, such as an addon bought on its own. Leave a box empty to use the license key above.', 'wp-user-manager' ) . '</p>' );
+
+		$submission = Field::make( 'hidden', 'wpum_license_submission', '' )->set_classes( 'wpum-license-hidden' );
+
+		return array_merge( array( $shared, $addons_intro ), $settings, array( $submission ) );
+	}
+
+	/**
+	 * Help text under the shared license key: what it does, how many addons it activates, and a link to check again.
+	 *
+	 * @return string
+	 */
+	private function get_shared_key_help() {
+		$help = esc_html__( 'A bundle license key (Pro, Plus or Agency) works for every addon. Enter it once here.', 'wp-user-manager' );
+
+		$using = array();
+		if ( class_exists( 'WPUM_License' ) && '' !== trim( (string) get_option( WPUM_License::SHARED_KEY_OPTION, '' ) ) ) {
+			foreach ( WPUM_License::get_instances() as $license ) {
+				if ( ! $license->has_own_license_key() ) {
+					$using[] = $license;
+				}
+			}
+		}
+
+		if ( $using ) {
+			$active = 0;
+			foreach ( $using as $license ) {
+				if ( 'valid' === $license->get_status() ) {
+					++$active;
+				}
+			}
+
+			$class = count( $using ) === $active ? 'notice-success' : 'notice-warning';
+			// translators: %1$d number of addons active, %2$d number of addons using the shared key
+			$summary = sprintf( _n( 'Active for %1$d of %2$d addon.', 'Active for %1$d of %2$d addons.', count( $using ), 'wp-user-manager' ), $active, count( $using ) );
+			$help   .= '<div class="wpum-license-message is-alt ' . $class . '"><p>' . esc_html( $summary ) . '</p></div>';
+		}
+
+		$recheck_url = wp_nonce_url( admin_url( 'options-general.php?page=wpum-licenses' ), 'wpum_license_recheck', 'wpum_license_recheck' );
+		$help       .= '<p><a href="' . esc_url( $recheck_url ) . '">' . esc_html__( 'Check licenses and updates again', 'wp-user-manager' ) . '</a></p>';
+
+		return $help;
+	}
+
+	/**
+	 * Check every license and update again when the "Check again" link is followed.
+	 *
+	 * @return void
+	 */
+	public function handle_recheck() {
+		$nonce = filter_input( INPUT_GET, 'wpum_license_recheck', FILTER_UNSAFE_RAW );
+
+		if ( empty( $nonce ) || ! current_user_can( 'manage_options' ) || ! wp_verify_nonce( sanitize_text_field( $nonce ), 'wpum_license_recheck' ) ) {
+			return;
+		}
+
+		$this->recheck_licenses();
+
+		wp_safe_redirect( add_query_arg( array( 'license' => 'rechecked' ), admin_url( 'options-general.php?page=wpum-licenses' ) ) );
+		exit;
+	}
+
+	/**
+	 * Forget every cached license status and update check.
+	 *
+	 * @return void
+	 */
+	public function recheck_licenses() {
+		if ( class_exists( 'WPUM_License' ) ) {
+			foreach ( WPUM_License::get_instances() as $license ) {
+				$license->clear_cached_status();
+			}
+		}
+
+		delete_site_transient( 'update_plugins' );
 	}
 
 	/**
@@ -101,6 +184,14 @@ class WPUM_Updater_Settings {
 			</div>
 			<?php
 
+		}
+
+		if ( is_admin() && current_user_can( 'manage_options' ) && 'rechecked' === $license ) {
+			?>
+			<div class="notice notice-success is-dismissible">
+				<p><strong><?php esc_html_e( 'Licenses and updates checked again.', 'wp-user-manager' ); ?></strong></p>
+			</div>
+			<?php
 		}
 	}
 
