@@ -241,6 +241,15 @@ class LicenseSharedKeyTest extends WPUMTestCase {
 		$this->assertStringContainsString( 'This key is not for Addon One', $this->addon()->get_status_message( 'invalid_item_id' ) );
 	}
 
+	public function test_status_notice_does_not_use_wordpress_notice_classes() {
+		update_option( '_wpum_license_key', 'shared-key' );
+
+		$notice = $this->addon()->get_status_notice( 'error' );
+
+		$this->assertStringContainsString( 'wpum-license-status-error', $notice );
+		$this->assertDoesNotMatchRegularExpression( '/class="[^"]*(?<![\w-])error(?![\w-])/', $notice );
+	}
+
 	public function test_valid_status_has_no_warning() {
 		update_option( '_wpum_license_key', 'shared-key' );
 

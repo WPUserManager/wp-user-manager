@@ -859,7 +859,8 @@ class WPUM_License {
 		}
 
 		if ( ! empty( $message ) ) {
-			$message = '<div class="wpum-license-message is-alt ' . $status_class . ' ' . $status . '"><p>' . $message . '</p></div>';
+			// Prefixed: a bare status such as `error` or `updated` is a class that WordPress moves to the top of the page.
+			$message = '<div class="wpum-license-message is-alt ' . $status_class . ' wpum-license-status-' . sanitize_html_class( $status ) . '"><p>' . $message . '</p></div>';
 		}
 
 		if ( 'valid' === $status ) {
