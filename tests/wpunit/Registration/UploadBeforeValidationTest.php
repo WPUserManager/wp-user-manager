@@ -23,16 +23,11 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 	protected $original_fields;
 
 	/**
-	 * Destination paths of files moved into the uploads folder during the test.
+	 * Paths of the files the stand-in upload wrote during the test.
 	 *
 	 * @var array
 	 */
 	protected $moved = array();
-
-	/**
-	 * @var string
-	 */
-	protected $tmp_file;
 
 	public function _setUp() {
 		parent::_setUp();
@@ -54,22 +49,19 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 		// get_forms() caches the forms list, with each form's fields.
 		wp_cache_flush();
 
-		// PHP only moves files it received in a real upload: do a plain copy for the test, and record it.
-		add_filter( 'pre_move_uploaded_file', array( $this, 'copy_instead_of_move' ), 10, 3 );
-		add_filter( 'submit_wpum_wp_handle_upload_overrides', array( $this, 'skip_upload_test' ) );
+		// wp_handle_upload() only accepts files PHP received in a real upload, so the test stands
+		// in for the file field's upload. Like wpum_upload_file(), it writes the file to the
+		// uploads folder when the field is read, and records it for the request.
+		add_filter( 'wpum_get_posted_file_field', array( $this, 'upload_handler' ) );
 	}
 
 	public function _tearDown() {
-		remove_filter( 'pre_move_uploaded_file', array( $this, 'copy_instead_of_move' ), 10 );
-		remove_filter( 'submit_wpum_wp_handle_upload_overrides', array( $this, 'skip_upload_test' ) );
+		remove_filter( 'wpum_get_posted_file_field', array( $this, 'upload_handler' ) );
 
 		foreach ( $this->moved as $path ) {
 			if ( file_exists( $path ) ) {
 				unlink( $path );
 			}
-		}
-		if ( $this->tmp_file && file_exists( $this->tmp_file ) ) {
-			unlink( $this->tmp_file );
 		}
 
 		$form = new WPUM_Registration_Form( $this->default_form_id );
@@ -77,38 +69,33 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 		WPUM()->fields->delete( $this->field_id );
 		wp_cache_flush();
 
-		$_FILES = array();
-
 		parent::_tearDown();
 	}
 
-	public function copy_instead_of_move( $result, $file, $new_file ) {
-		$this->moved[] = $new_file;
-
-		return copy( $file['tmp_name'], $new_file );
-	}
-
-	public function skip_upload_test( $overrides ) {
-		$overrides['test_upload'] = false;
-
-		return $overrides;
+	public function upload_handler() {
+		return array( $this, 'upload_file' );
 	}
 
 	/**
-	 * Put a real 1x1 PNG in $_FILES under the test field.
+	 * Write a file to the uploads folder, as reading a posted file field does.
+	 *
+	 * @return array
 	 */
-	protected function attach_png() {
-		$this->tmp_file = wp_tempnam( 'wpum-upload-test.png' );
-		file_put_contents( $this->tmp_file, base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC' ) );
+	public function upload_file() {
+		$uploads = wp_upload_dir();
+		wp_mkdir_p( $uploads['path'] );
 
-		$_FILES = array(
-			self::FIELD_KEY => array(
-				'name'     => 'payload.png',
-				'type'     => 'image/png',
-				'tmp_name' => $this->tmp_file,
-				'error'    => 0,
-				'size'     => filesize( $this->tmp_file ),
-			),
+		$name = wp_unique_filename( $uploads['path'], 'payload.png' );
+		$path = $uploads['path'] . '/' . $name;
+		$url  = $uploads['url'] . '/' . $name;
+		file_put_contents( $path, 'not really a png' );
+
+		$this->moved[] = $path;
+		wpum_track_request_upload( $path, $url );
+
+		return array(
+			'url'  => $url,
+			'path' => $path,
 		);
 	}
 
@@ -142,7 +129,6 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 	}
 
 	public function test_invalid_nonce_uploads_nothing() {
-		$this->attach_png();
 		$_POST = $this->registration_post();
 		$_POST['registration_nonce'] = 'WRONGNONCE0000';
 
@@ -154,7 +140,6 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 	}
 
 	public function test_failed_validation_deletes_the_upload() {
-		$this->attach_png();
 		$_POST = $this->registration_post( array( 'user_email' => 'not-an-email' ) );
 
 		$form   = \WPUM_Form_Registration::instance();
@@ -167,7 +152,6 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 	}
 
 	public function test_successful_registration_keeps_the_upload() {
-		$this->attach_png();
 		$_POST = $this->registration_post();
 
 		$user_id = \WPUM_Form_Registration::instance()->submit_handler();
