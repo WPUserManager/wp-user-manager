@@ -495,6 +495,7 @@ class WPUM_Form_Registration extends WPUM_Form {
 	 *
 	 * @return int|false
 	 * @throws Exception
+	 * @throws Throwable A PHP error, rethrown once the submission's uploads are deleted.
 	 */
 	public function submit_handler() {
 
