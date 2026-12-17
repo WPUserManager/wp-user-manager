@@ -51,6 +51,9 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 		$this->original_fields = $form->get_fields();
 		$form->update_meta( 'fields', array_merge( (array) $this->original_fields, array( $this->field_id ) ) );
 
+		// get_forms() caches the forms list, with each form's fields.
+		wp_cache_flush();
+
 		// PHP only moves files it received in a real upload: do a plain copy for the test, and record it.
 		add_filter( 'pre_move_uploaded_file', array( $this, 'copy_instead_of_move' ), 10, 3 );
 		add_filter( 'submit_wpum_wp_handle_upload_overrides', array( $this, 'skip_upload_test' ) );
@@ -72,6 +75,7 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 		$form = new WPUM_Registration_Form( $this->default_form_id );
 		$form->update_meta( 'fields', $this->original_fields );
 		WPUM()->fields->delete( $this->field_id );
+		wp_cache_flush();
 
 		$_FILES = array();
 
