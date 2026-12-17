@@ -182,7 +182,7 @@ class WPUM_License {
 	 * Move a key that every addon shares into the shared license key field, once.
 	 *
 	 * Before the shared field, a site with a bundle had the same key in every addon's box.
-	 * When all the addon keys are the same and the shared field is empty, the key moves to
+	 * When two or more addons have keys, all the same, and the shared field is empty, the key moves to
 	 * the shared field and the addon boxes are emptied, so each addon keeps using that key.
 	 * Different keys are left where they are.
 	 *
@@ -207,7 +207,8 @@ class WPUM_License {
 			}
 		}
 
-		if ( empty( $keys ) || 1 !== count( array_unique( $keys ) ) ) {
+		// Two or more addons with the same key. A single addon's key stays in its own box.
+		if ( count( $keys ) < 2 || 1 !== count( array_unique( $keys ) ) ) {
 			return;
 		}
 

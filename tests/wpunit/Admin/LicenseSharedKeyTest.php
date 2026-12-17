@@ -176,6 +176,17 @@ class LicenseSharedKeyTest extends WPUMTestCase {
 		$this->assertSame( 'key-two', get_option( '_wpum_addon_two_license_key' ) );
 	}
 
+	public function test_single_addon_key_stays_in_its_own_box() {
+		update_option( '_wpum_addon_one_license_key', 'own-key' );
+		$this->addon( 'Addon One', '123' );
+		$this->addon( 'Addon Two', '456' );
+
+		WPUM_License::maybe_move_shared_key();
+
+		$this->assertSame( '', (string) get_option( '_wpum_license_key', '' ) );
+		$this->assertSame( 'own-key', get_option( '_wpum_addon_one_license_key' ) );
+	}
+
 	public function test_existing_shared_key_is_not_replaced() {
 		update_option( '_wpum_license_key', 'shared-key' );
 		update_option( '_wpum_addon_one_license_key', 'own-key' );
@@ -188,14 +199,17 @@ class LicenseSharedKeyTest extends WPUMTestCase {
 	}
 
 	public function test_key_moves_only_once() {
-		$this->addon();
+		$this->addon( 'Addon One', '123' );
+		$this->addon( 'Addon Two', '456' );
 		WPUM_License::maybe_move_shared_key();
 
 		// Entered later, after the one-time move has run.
 		update_option( '_wpum_addon_one_license_key', 'bundle-key' );
+		update_option( '_wpum_addon_two_license_key', 'bundle-key' );
 		WPUM_License::maybe_move_shared_key();
 
 		$this->assertSame( 'bundle-key', get_option( '_wpum_addon_one_license_key' ) );
+		$this->assertSame( 'bundle-key', get_option( '_wpum_addon_two_license_key' ) );
 		$this->assertSame( '', (string) get_option( '_wpum_license_key', '' ) );
 	}
 
