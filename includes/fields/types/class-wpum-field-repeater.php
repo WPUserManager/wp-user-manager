@@ -226,11 +226,11 @@ class WPUM_Field_Repeater extends WPUM_Field_Type {
 
 		$posted = isset( $_POST[ $key ] ) ? $this->sanitize_posted_field( $_POST[ $key ], $field['sanitizer'] ) : array(); // phpcs:ignore
 
-		if ( ! isset( $_FILES[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in parent form handler.
+		if ( ! isset( $_FILES[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form handler verifies the nonce before it reads any field.
 			return $posted;
 		}
 
-		if ( isset( $_FILES[ $key ] ) && ! empty( $_FILES[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in parent form handler.
+		if ( isset( $_FILES[ $key ] ) && ! empty( $_FILES[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form handler verifies the nonce before it reads any field.
 			$files = $this->upload_file( $key, $field );
 		}
 
@@ -259,7 +259,7 @@ class WPUM_Field_Repeater extends WPUM_Field_Type {
 	 * @return  string|array
 	 */
 	protected function upload_file( $field_key, $field ) {
-		if ( isset( $_FILES[ $field_key ] ) && ! empty( $_FILES[ $field_key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Nonce verified in parent form handler.
+		if ( isset( $_FILES[ $field_key ] ) && ! empty( $_FILES[ $field_key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- The form handler verifies the nonce before it reads any field.
 			$allowed_mime_types = wpum_get_allowed_mime_types();
 			$files              = array();
 
