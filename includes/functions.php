@@ -651,6 +651,72 @@ function wpum_prepare_uploaded_files( $file_data ) {
 }
 
 /**
+ * Records a file uploaded by wpum_upload_file() during this request.
+ *
+ * Lets a form handler remove what its own submission uploaded when the
+ * submission fails, see wpum_delete_request_uploads().
+ *
+ * @param string $path Absolute path of the uploaded file.
+ * @param string $url  URL of the uploaded file.
+ *
+ * @return void
+ */
+function wpum_track_request_upload( $path, $url ) {
+	global $wpum_request_uploads;
+
+	if ( ! is_array( $wpum_request_uploads ) ) {
+		$wpum_request_uploads = array();
+	}
+
+	$wpum_request_uploads[] = array(
+		'path' => $path,
+		'url'  => $url,
+	);
+}
+
+/**
+ * Number of files uploaded by wpum_upload_file() so far in this request.
+ *
+ * Take this before processing a form's fields, and pass it to
+ * wpum_delete_request_uploads() to remove only that form's uploads.
+ *
+ * @return int
+ */
+function wpum_count_request_uploads() {
+	global $wpum_request_uploads;
+
+	return is_array( $wpum_request_uploads ) ? count( $wpum_request_uploads ) : 0;
+}
+
+/**
+ * Deletes files uploaded by wpum_upload_file() during this request.
+ *
+ * @param int $offset Only delete uploads recorded after this many, from wpum_count_request_uploads().
+ *
+ * @return array The deleted uploads, each an array with 'path' and 'url'.
+ */
+function wpum_delete_request_uploads( $offset = 0 ) {
+	global $wpum_request_uploads;
+
+	if ( ! is_array( $wpum_request_uploads ) ) {
+		return array();
+	}
+
+	$offset  = max( 0, (int) $offset );
+	$deleted = array_slice( $wpum_request_uploads, $offset );
+
+	$wpum_request_uploads = array_slice( $wpum_request_uploads, 0, $offset );
+
+	foreach ( $deleted as $upload ) {
+		if ( ! empty( $upload['path'] ) && file_exists( $upload['path'] ) ) {
+			wp_delete_file( $upload['path'] );
+		}
+	}
+
+	return $deleted;
+}
+
+/**
  * Uploads a file using WordPress file API.
  *
  * @param array|WP_Error      $file Array of $_FILE data to upload.
@@ -709,6 +775,8 @@ function wpum_upload_file( $file, $args = array() ) {
 			$uploaded_file->type      = $upload['type'];
 			$uploaded_file->size      = $file['size'];
 			$uploaded_file->extension = substr( strrchr( $uploaded_file->name, '.' ), 1 );
+
+			wpum_track_request_upload( $uploaded_file->file, $uploaded_file->url );
 		}
 	}
 	$wpum_upload         = false;

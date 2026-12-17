@@ -498,12 +498,14 @@ class WPUM_Form_Registration extends WPUM_Form {
 	 */
 	public function submit_handler() {
 
+		$uploads_before = wpum_count_request_uploads();
+		$user_created   = false;
+
 		try {
 
 			$this->init_fields();
 
-			$values = $this->get_posted_fields();
-
+			// Check the nonce before reading any field: reading a file field uploads the file.
 			$nonce = isset( $_POST['registration_nonce'] ) ? sanitize_text_field( $_POST['registration_nonce'] ) : false; // phpcs:ignore
 
 			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'verify_registration_form' ) ) {
@@ -513,6 +515,8 @@ class WPUM_Form_Registration extends WPUM_Form {
 			if ( empty( $_POST['submit_registration'] ) ) {
 				return false;
 			}
+
+			$values = $this->get_posted_fields();
 
 			// Enforce the site's registration setting here too, not only when rendering the form.
 			if ( ! wpum_is_registration_enabled() ) {
@@ -556,6 +560,8 @@ class WPUM_Form_Registration extends WPUM_Form {
 			if ( is_wp_error( $new_user_id ) ) {
 				throw new Exception( $new_user_id->get_error_message() );
 			}
+
+			$user_created = true;
 
 			$form = $this->get_registration_form();
 
@@ -635,11 +641,62 @@ class WPUM_Form_Registration extends WPUM_Form {
 			++$this->step;
 
 		} catch ( Exception $e ) {
+			// No account was created, so nothing owns the files this submission uploaded.
+			if ( ! $user_created ) {
+				$this->discard_uploads( $uploads_before );
+			}
 			$this->add_error( $e->getMessage(), 'registration_submit' );
 			return false;
 		}
 
 		return $new_user_id;
+	}
+
+	/**
+	 * Deletes the files a failed submission uploaded, and takes them off the redisplayed form.
+	 *
+	 * @param int $offset Request upload count taken before the fields were read.
+	 *
+	 * @return void
+	 */
+	protected function discard_uploads( $offset ) {
+		$deleted = wpum_delete_request_uploads( $offset );
+
+		if ( empty( $deleted ) ) {
+			return;
+		}
+
+		$references = array_filter( array_merge( wp_list_pluck( $deleted, 'path' ), wp_list_pluck( $deleted, 'url' ) ) );
+
+		foreach ( $this->fields as $group_key => $group_fields ) {
+			foreach ( $group_fields as $key => $field ) {
+				if ( isset( $field['value'] ) && $this->value_references( $field['value'], $references ) ) {
+					$this->fields[ $group_key ][ $key ]['value'] = '';
+				}
+			}
+		}
+	}
+
+	/**
+	 * Whether a field value, at any depth, holds one of the given strings.
+	 *
+	 * @param mixed $value      Field value.
+	 * @param array $references Strings to look for.
+	 *
+	 * @return bool
+	 */
+	protected function value_references( $value, $references ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item ) {
+				if ( $this->value_references( $item, $references ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return is_string( $value ) && in_array( $value, $references, true );
 	}
 
 	/**
