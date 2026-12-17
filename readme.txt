@@ -8,7 +8,7 @@ Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.11
+Stable Tag: 2.10.12
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -171,6 +171,10 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.12 (17th December 2026) =
+
+- Security: The registration form checks its security token before it uploads any file, and deletes the files from a registration that fails (thanks to Jimmy Peng for responsible disclosure)
 
 = 2.10.11 (13th December 2026) =
 
