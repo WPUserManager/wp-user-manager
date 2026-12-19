@@ -39,11 +39,17 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 
 		add_filter( 'wp_redirect', array( $this, 'stop_redirect' ) );
 		add_filter( 'wp_die_handler', array( $this, 'die_handler' ) );
+		add_filter( 'wp_die_ajax_handler', array( $this, 'die_handler' ) );
+
+		// wp-browser's Ajax test case defines DOING_AJAX for the rest of the run.
+		add_filter( 'wp_doing_ajax', '__return_false' );
 	}
 
 	public function _tearDown() {
 		remove_filter( 'wp_redirect', array( $this, 'stop_redirect' ) );
 		remove_filter( 'wp_die_handler', array( $this, 'die_handler' ) );
+		remove_filter( 'wp_die_ajax_handler', array( $this, 'die_handler' ) );
+		remove_filter( 'wp_doing_ajax', '__return_false' );
 		remove_all_filters( 'editable_roles' );
 		remove_role( 'promoter' );
 		remove_role( 'reader' );
