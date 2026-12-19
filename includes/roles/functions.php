@@ -1011,7 +1011,7 @@ function wpum_register_cap_groups() {
 function wpum_register_default_cap_groups() {
 	// Registers the general group.
 	wpum_register_cap_group( 'general', array(
-		'label'    => esc_html__( 'General', 'members' ),
+		'label'    => esc_html__( 'General', 'wp-user-manager' ),
 		'icon'     => 'dashicons-wordpress',
 		'priority' => 5,
 	) );
@@ -1057,7 +1057,7 @@ function wpum_register_default_cap_groups() {
 
 	// Register the taxonomy group.
 	wpum_register_cap_group( 'taxonomy', array(
-		'label'      => esc_html__( 'Taxonomies', 'members' ),
+		'label'      => esc_html__( 'Taxonomies', 'wp-user-manager' ),
 		'caps'       => wpum_get_taxonomy_group_caps(),
 		'icon'       => 'dashicons-tag',
 		'diff_added' => true,
@@ -1066,28 +1066,28 @@ function wpum_register_default_cap_groups() {
 
 	// Register the theme group.
 	wpum_register_cap_group( 'theme', array(
-		'label'    => esc_html__( 'Appearance', 'members' ),
+		'label'    => esc_html__( 'Appearance', 'wp-user-manager' ),
 		'icon'     => 'dashicons-admin-appearance',
 		'priority' => 20,
 	) );
 
 	// Register the plugin group.
 	wpum_register_cap_group( 'plugin', array(
-		'label'    => esc_html__( 'Plugins', 'members' ),
+		'label'    => esc_html__( 'Plugins', 'wp-user-manager' ),
 		'icon'     => 'dashicons-admin-plugins',
 		'priority' => 25,
 	) );
 
 	// Register the user group.
 	wpum_register_cap_group( 'user', array(
-		'label'    => esc_html__( 'Users', 'members' ),
+		'label'    => esc_html__( 'Users', 'wp-user-manager' ),
 		'icon'     => 'dashicons-admin-users',
 		'priority' => 30,
 	) );
 
 	// Register the custom group.
 	wpum_register_cap_group( 'custom', array(
-		'label'      => esc_html__( 'Custom', 'members' ),
+		'label'      => esc_html__( 'Custom', 'wp-user-manager' ),
 		'caps'       => wpum_get_capabilities(),
 		'icon'       => 'dashicons-admin-generic',
 		'diff_added' => true,

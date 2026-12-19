@@ -80,7 +80,7 @@ function wpum_get_login_methods() {
 		array(
 			'username'       => __( 'Username only', 'wp-user-manager' ),
 			'email'          => __( 'Email only', 'wp-user-manager' ),
-			'username_email' => __( 'Username or Email Address' ),
+			'username_email' => __( 'Username or Email Address', 'wp-user-manager' ),
 		)
 	);
 }
@@ -297,7 +297,7 @@ function wpum_get_login_label() {
 	if ( 'email' === $login_method ) {
 		$label = esc_html__( 'Email', 'wp-user-manager' );
 	} elseif ( 'username_email' === $login_method ) {
-		$label = esc_html__( 'Username or Email Address' );
+		$label = esc_html__( 'Username or Email Address', 'wp-user-manager' );
 	}
 
 	return $label;
@@ -753,7 +753,7 @@ function wpum_upload_file( $file, $args = array() ) {
 
 	$check = wp_check_filetype_and_ext( $file['tmp_name'], $file['name'] );
 	if ( ! $check['ext'] || ! $check['type'] ) {
-		return new WP_Error( 'upload', __( 'Sorry, you are not allowed to upload this file type.' ) );
+		return new WP_Error( 'upload', __( 'Sorry, you are not allowed to upload this file type.', 'wp-user-manager' ) );
 	}
 
 	if ( ! in_array( $file['type'], $allowed_mime_types, true ) ) {

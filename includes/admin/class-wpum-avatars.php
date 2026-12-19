@@ -51,7 +51,7 @@ class WPUM_Avatars {
 			add_filter( 'avatar_defaults', function ( $defaults ) {
 				$defaults = array();
 
-				$defaults['wpum'] = __( 'Set with by WP User Manager.', 'wp-user-manager' ) . sprintf( ' <a href="%s">%s</a>', admin_url( 'users.php?page=wpum-settings#/profiles' ), __( 'Edit' ) );
+				$defaults['wpum'] = __( 'Set with by WP User Manager.', 'wp-user-manager' ) . sprintf( ' <a href="%s">%s</a>', admin_url( 'users.php?page=wpum-settings#/profiles' ), __( 'Edit', 'wp-user-manager' ) );
 
 				return $defaults;
 			} );

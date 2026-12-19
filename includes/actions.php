@@ -1525,7 +1525,7 @@ add_action( 'wp', function () {
 /**
  * AJAX handler to validate meta key for fields are unique
  */
-function validate_user_meta_key() {
+function wpum_validate_user_meta_key() {
 	$field_id = filter_input( INPUT_POST, 'field_id', FILTER_VALIDATE_INT );
 
 	if ( empty( $field_id ) ) {
@@ -1550,7 +1550,7 @@ function validate_user_meta_key() {
 
 	wp_send_json_success( $response );
 }
-add_action( 'wp_ajax_validate_user_meta_key', 'validate_user_meta_key' );
+add_action( 'wp_ajax_validate_user_meta_key', 'wpum_validate_user_meta_key' );
 
 
 add_action( 'the_content', function ( $content ) {

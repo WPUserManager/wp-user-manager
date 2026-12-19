@@ -451,11 +451,7 @@ if ( ! class_exists( 'WP_User_Manager' ) ) :
 		 * @return void
 		 */
 		private function init_hooks() {
-			register_activation_hook( WPUM_PLUGIN_FILE, 'wp_user_manager_install' );
-
-			// Starting WordPress version 6.7, the language translations needs to be loaded on init
-			// @see https://make.wordpress.org/core/2024/10/21/i18n-improvements-6-7/#Enhanced-support-for-only-using-PHP-translation-files
-			add_action( 'init', array( $this, 'load_textdomain' ), 0 );
+			register_activation_hook( WPUM_PLUGIN_FILE, 'wpum_install' );
 
 			add_action( 'plugins_loaded', array( $this, 'init' ), 0 );
 
@@ -469,15 +465,6 @@ if ( ! class_exists( 'WP_User_Manager' ) ) :
 
 			$this->directories_editor = new WPUM_Directories_Editor();
 			$this->directories_editor->init();
-		}
-
-		/**
-		 * Load plugin textdomain.
-		 *
-		 * @return void
-		 */
-		public function load_textdomain() {
-			load_plugin_textdomain( 'wp-user-manager', false, basename( dirname( $this->plugin_file ) ) . '/languages' );
 		}
 
 		/**
