@@ -203,10 +203,9 @@ class WPUM_User_Table {
 			return true;
 		}
 
-		$current_user = wp_get_current_user();
-
+		// What the user can do now, including what user_has_cap filters grant or deny.
 		foreach ( array_keys( array_filter( $role_object->capabilities ) ) as $cap ) {
-			if ( empty( $current_user->allcaps[ $cap ] ) ) {
+			if ( ! current_user_can( $cap ) ) {
 				return true;
 			}
 		}

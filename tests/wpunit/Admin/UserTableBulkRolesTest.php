@@ -211,6 +211,46 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		$this->assertEqualsCanonicalizing( array( 'subscriber', 'administrator' ), $this->roles_of( $this->member ) );
 	}
 
+	public function test_a_capability_a_filter_denies_counts_as_one_the_promoter_lacks() {
+		get_userdata( $this->promoter )->add_cap( 'access_gold' );
+		add_filter( 'user_has_cap', array( $this, 'deny_access_gold' ) );
+		wp_set_current_user( $this->promoter );
+
+		$this->expectException( \LogicException::class );
+
+		try {
+			$this->submit( 'add', 'gold', array( $this->member ) );
+		} finally {
+			remove_filter( 'user_has_cap', array( $this, 'deny_access_gold' ) );
+			$this->assertSame( array( 'subscriber' ), array_values( $this->roles_of( $this->member ) ) );
+		}
+	}
+
+	public function test_a_capability_a_filter_grants_counts_as_one_the_promoter_has() {
+		add_filter( 'user_has_cap', array( $this, 'grant_access_gold' ) );
+		wp_set_current_user( $this->promoter );
+
+		try {
+			$this->submit( 'add', 'gold', array( $this->member ) );
+		} finally {
+			remove_filter( 'user_has_cap', array( $this, 'grant_access_gold' ) );
+		}
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'gold' ), $this->roles_of( $this->member ) );
+	}
+
+	public function deny_access_gold( $allcaps ) {
+		$allcaps['access_gold'] = false;
+
+		return $allcaps;
+	}
+
+	public function grant_access_gold( $allcaps ) {
+		$allcaps['access_gold'] = true;
+
+		return $allcaps;
+	}
+
 	public function test_an_administrator_can_give_a_role_with_a_capability_administrators_lack() {
 		wp_set_current_user( $this->admin );
 
