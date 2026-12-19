@@ -57,10 +57,16 @@
 			}
 
 			grecaptcha.ready( function() {
-				grecaptcha.execute( siteKey, { action: 'register' } ).then( function( token ) {
-					$( 'input[name="g-recaptcha-response"]', self ).val( token );
+				// execute() throws straight away for a bad or unloaded site key, instead of
+				// rejecting, so catch that too and register without a fresh token.
+				try {
+					grecaptcha.execute( siteKey, { action: 'register' } ).then( function( token ) {
+						$( 'input[name="g-recaptcha-response"]', self ).val( token );
+						register();
+					}, register );
+				} catch ( error ) {
 					register();
-				}, register );
+				}
 			} );
 		} );
 
