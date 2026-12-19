@@ -495,6 +495,7 @@ class WPUM_Form_Registration extends WPUM_Form {
 	 *
 	 * @return int|false
 	 * @throws Exception
+	 * @throws Throwable A PHP error, rethrown once the submission's uploads are deleted.
 	 */
 	public function submit_handler() {
 
@@ -647,6 +648,12 @@ class WPUM_Form_Registration extends WPUM_Form {
 			}
 			$this->add_error( $e->getMessage(), 'registration_submit' );
 			return false;
+		} catch ( Throwable $e ) {
+			// A PHP error is still an error: remove the uploads, then let it surface as before.
+			if ( ! $user_created ) {
+				$this->discard_uploads( $uploads_before );
+			}
+			throw $e;
 		}
 
 		return $new_user_id;
@@ -671,7 +678,7 @@ class WPUM_Form_Registration extends WPUM_Form {
 		foreach ( $this->fields as $group_key => $group_fields ) {
 			foreach ( $group_fields as $key => $field ) {
 				if ( isset( $field['value'] ) && $this->value_references( $field['value'], $references ) ) {
-					$this->fields[ $group_key ][ $key ]['value'] = '';
+					$this->fields[ $group_key ][ $key ]['value'] = $this->remove_references( $field['value'], $references );
 				}
 			}
 		}
@@ -697,6 +704,64 @@ class WPUM_Form_Registration extends WPUM_Form {
 		}
 
 		return is_string( $value ) && in_array( $value, $references, true );
+	}
+
+	/**
+	 * A field value with the given strings blanked, keeping its shape and everything else.
+	 *
+	 * A repeater keeps its rows and text answers. A value left with nothing in it, such as a
+	 * single upload's url and path, becomes an empty string so the form shows no file.
+	 *
+	 * @param mixed $value      Field value.
+	 * @param array $references Strings to blank.
+	 *
+	 * @return mixed
+	 */
+	protected function remove_references( $value, $references ) {
+		$value = $this->blank_references( $value, $references );
+
+		return $this->has_content( $value ) ? $value : '';
+	}
+
+	/**
+	 * Replace the given strings with empty strings, at any depth.
+	 *
+	 * @param mixed $value      Field value.
+	 * @param array $references Strings to blank.
+	 *
+	 * @return mixed
+	 */
+	protected function blank_references( $value, $references ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item_key => $item ) {
+				$value[ $item_key ] = $this->blank_references( $item, $references );
+			}
+
+			return $value;
+		}
+
+		return is_string( $value ) && in_array( $value, $references, true ) ? '' : $value;
+	}
+
+	/**
+	 * Whether a value, at any depth, holds anything other than empty strings and arrays.
+	 *
+	 * @param mixed $value
+	 *
+	 * @return bool
+	 */
+	protected function has_content( $value ) {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $item ) {
+				if ( $this->has_content( $item ) ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		return '' !== $value && null !== $value;
 	}
 
 	/**

@@ -6,9 +6,9 @@ Tags: registration form, login form, user profile, member directory, membership
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP: 7.4
-License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
-Stable Tag: 2.10.12
+License: GPLv3 or later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
+Stable Tag: 2.10.13
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -171,6 +171,13 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.13 (19th December 2026) =
+
+- Security: The bulk Add role and Remove role actions on the Users screen only allow roles the user may give, and no role with capabilities they don't have (thanks to Sumit Solanki for responsible disclosure)
+- Fix: A registration that fails no longer empties a repeater field that holds a file upload
+- Fix: A registration that fails with a PHP error still deletes the files it uploaded
+- Tweak: Every string uses WP User Manager's own translations
 
 = 2.10.12 (17th December 2026) =
 

@@ -201,7 +201,7 @@ class WPUM_Form_Privacy extends WPUM_Form {
 				exit;
 
 			} else {
-				throw new Exception( esc_html__( 'Something went wrong while updating your details.', 'wpum-custom-fields' ) );
+				throw new Exception( esc_html__( 'Something went wrong while updating your details.', 'wp-user-manager' ) );
 			}
 		} catch ( Exception $e ) {
 			$this->add_error( $e->getMessage(), 'privacy_submit' );
