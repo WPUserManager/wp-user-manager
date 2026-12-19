@@ -114,7 +114,7 @@ class Invoice {
 	 * @return string
 	 */
 	public function date() {
-		return mysql2date( __( 'F j, Y' ), $this->local_invoice->created_at );
+		return mysql2date( __( 'F j, Y', 'wp-user-manager' ), $this->local_invoice->created_at );
 	}
 
 	/**
@@ -240,7 +240,7 @@ class Invoice {
 	 */
 	public function download() {
 		$pdf  = new Dompdf();
-		$date = mysql2date( __( 'Y-m-d' ), $this->local_invoice->created_at );
+		$date = mysql2date( 'Y-m-d', $this->local_invoice->created_at );
 
 		ob_start();
 		WPUM()->templates->set_template_data( apply_filters( 'wpum_stripe_invoice_data', array(

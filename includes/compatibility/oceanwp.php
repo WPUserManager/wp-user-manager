@@ -21,10 +21,11 @@ add_action( 'after_setup_theme', function () {
 	}
 
 	if ( isset( $_GET['wpum_email_customizer'] ) ) {
-		class OceanWP_Customizer {
+		// Stand-ins for OceanWP's own classes, so they must keep OceanWP's names.
+		class OceanWP_Customizer { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, Generic.Files.OneObjectStructurePerFile.MultipleFound
 		}
 
-		class OceanWP_Customizer_Slider_Control extends \WP_Customize_Control {
+		class OceanWP_Customizer_Slider_Control extends \WP_Customize_Control { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound, Generic.Files.OneObjectStructurePerFile.MultipleFound
 		}
 	}
 }, 3 );

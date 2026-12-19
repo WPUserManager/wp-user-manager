@@ -100,7 +100,7 @@ class WPUM_Form_Password_Recovery extends WPUM_Form {
 		}
 
 		$authentication_method = wpum_get_option( 'login_method' );
-		$username_label        = __( 'Username or Email Address' );
+		$username_label        = __( 'Username or Email Address', 'wp-user-manager' );
 		if ( 'username' === $authentication_method ) {
 			$username_label = __( 'Username', 'wp-user-manager' );
 		}

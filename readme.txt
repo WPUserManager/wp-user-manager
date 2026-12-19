@@ -6,8 +6,8 @@ Tags: registration form, login form, user profile, member directory, membership
 Requires at least: 4.9
 Tested up to: 7.2
 Requires PHP: 7.4
-License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+License: GPLv3 or later
+License URI: https://www.gnu.org/licenses/gpl-3.0.html
 Stable Tag: 2.10.12
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
