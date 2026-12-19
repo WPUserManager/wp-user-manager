@@ -34,7 +34,7 @@ class WPUM_EDD_SL_Plugin_Updater {
 	 */
 	public function __construct( $_api_url, $_plugin_file, $_api_data = null ) {
 
-		global $edd_plugin_data;
+		global $wpum_edd_plugin_data;
 
 		$this->api_url     = trailingslashit( $_api_url );
 		$this->api_data    = $_api_data;
@@ -45,16 +45,14 @@ class WPUM_EDD_SL_Plugin_Updater {
 		$this->beta        = ! empty( $this->api_data['beta'] );
 		$this->cache_key   = 'edd_sl_' . md5( serialize( $this->slug . $this->api_data['license'] . $this->beta ) );
 
-		$edd_plugin_data[ $this->slug ] = $this->api_data;
+		$wpum_edd_plugin_data[ $this->slug ] = $this->api_data;
 
 		/**
-		 * Fires after the $edd_plugin_data is setup.
+		 * Fires after the $wpum_edd_plugin_data is setup.
 		 *
-		 * @since x.x.x
-		 *
-		 * @param array $edd_plugin_data Array of EDD SL plugin data.
+		 * @param array $wpum_edd_plugin_data Array of EDD SL plugin data.
 		 */
-		do_action( 'post_edd_sl_plugin_updater_setup', $edd_plugin_data );
+		do_action( 'wpum_post_edd_sl_plugin_updater_setup', $wpum_edd_plugin_data );
 
 		// Set up hooks.
 		$this->init();
@@ -240,7 +238,7 @@ class WPUM_EDD_SL_Plugin_Updater {
 			// build a plugin list row, with update notification
 			$wp_list_table = _get_list_table( 'WP_Plugins_List_Table' );
 			# <tr class="plugin-update-tr"><td colspan="' . $wp_list_table->get_column_count() . '" class="plugin-update colspanchange">
-			echo '<tr class="plugin-update-tr" id="' . $this->slug . '-update" data-slug="' . $this->slug . '" data-plugin="' . $this->slug . '/' . $file . '">';
+			echo '<tr class="plugin-update-tr" id="' . esc_attr( $this->slug . '-update' ) . '" data-slug="' . esc_attr( $this->slug ) . '" data-plugin="' . esc_attr( $this->slug . '/' . $file ) . '">';
 			echo '<td colspan="3" class="plugin-update colspanchange">';
 			echo '<div class="update-message notice inline notice-warning notice-alt">';
 
@@ -248,7 +246,8 @@ class WPUM_EDD_SL_Plugin_Updater {
 
 			if ( empty( $version_info->download_link ) ) {
 				printf(
-					__( 'There is a new version of %1$s available. %2$sView version %3$s details%4$s.', 'wp-user-manager' ),
+					/* translators: 1: plugin name, 2: opening link tag, 3: version number, 4: closing link tag. */
+					esc_html__( 'There is a new version of %1$s available. %2$sView version %3$s details%4$s.', 'wp-user-manager' ),
 					esc_html( $version_info->name ),
 					'<a target="_blank" class="thickbox" href="' . esc_url( $changelog_link ) . '">',
 					esc_html( $version_info->new_version ),
@@ -256,7 +255,8 @@ class WPUM_EDD_SL_Plugin_Updater {
 				);
 			} else {
 				printf(
-					__( 'There is a new version of %1$s available. %2$sView version %3$s details%4$s or %5$supdate now%6$s.', 'wp-user-manager' ),
+					/* translators: 1: plugin name, 2: opening link tag, 3: version number, 4: closing link tag, 5: opening update link tag, 6: closing link tag. */
+					esc_html__( 'There is a new version of %1$s available. %2$sView version %3$s details%4$s or %5$supdate now%6$s.', 'wp-user-manager' ),
 					esc_html( $version_info->name ),
 					'<a target="_blank" class="thickbox" href="' . esc_url( $changelog_link ) . '">',
 					esc_html( $version_info->new_version ),
@@ -266,7 +266,7 @@ class WPUM_EDD_SL_Plugin_Updater {
 				);
 			}
 
-			do_action( "in_plugin_update_message-{$file}", $plugin, $version_info );
+			do_action( "in_plugin_update_message-{$file}", $plugin, $version_info ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core's own hook for this row.
 
 			echo '</div></td></tr>';
 		}
@@ -413,29 +413,29 @@ class WPUM_EDD_SL_Plugin_Updater {
 	 */
 	private function api_request( $_action, $_data ) {
 
-		global $wp_version, $edd_plugin_url_available;
+		global $wpum_edd_plugin_url_available;
 
 		$verify_ssl = $this->verify_ssl();
 
 		// Do a quick status check on this domain if we haven't already checked it.
 		$store_hash = md5( $this->api_url );
-		if ( ! is_array( $edd_plugin_url_available ) || ! isset( $edd_plugin_url_available[ $store_hash ] ) ) {
-			$test_url_parts = parse_url( $this->api_url );
+		if ( ! is_array( $wpum_edd_plugin_url_available ) || ! isset( $wpum_edd_plugin_url_available[ $store_hash ] ) ) {
+			$test_url_parts = wp_parse_url( $this->api_url );
 
 			$scheme = ! empty( $test_url_parts['scheme'] ) ? $test_url_parts['scheme']     : 'http';
 			$host   = ! empty( $test_url_parts['host'] )   ? $test_url_parts['host']       : '';
 			$port   = ! empty( $test_url_parts['port'] )   ? ':' . $test_url_parts['port'] : '';
 
 			if ( empty( $host ) ) {
-				$edd_plugin_url_available[ $store_hash ] = false;
+				$wpum_edd_plugin_url_available[ $store_hash ] = false;
 			} else {
 				$test_url = $scheme . '://' . $host . $port;
 				$response = wp_remote_get( $test_url, array( 'timeout' => $this->health_check_timeout, 'sslverify' => $verify_ssl ) );
-				$edd_plugin_url_available[ $store_hash ] = is_wp_error( $response ) ? false : true;
+				$wpum_edd_plugin_url_available[ $store_hash ] = is_wp_error( $response ) ? false : true;
 			}
 		}
 
-		if ( false === $edd_plugin_url_available[ $store_hash ] ) {
+		if ( false === $wpum_edd_plugin_url_available[ $store_hash ] ) {
 			return false;
 		}
 
@@ -468,17 +468,17 @@ class WPUM_EDD_SL_Plugin_Updater {
 		}
 
 		if ( $request && isset( $request->sections ) ) {
-			$request->sections = maybe_unserialize( $request->sections );
+			$request->sections = $this->maybe_unserialize( $request->sections );
 		} else {
 			$request = false;
 		}
 
 		if ( $request && isset( $request->banners ) ) {
-			$request->banners = maybe_unserialize( $request->banners );
+			$request->banners = $this->maybe_unserialize( $request->banners );
 		}
 
 		if ( $request && isset( $request->icons ) ) {
-			$request->icons = maybe_unserialize( $request->icons );
+			$request->icons = $this->maybe_unserialize( $request->icons );
 		}
 
 		if ( ! empty( $request->sections ) ) {
@@ -494,38 +494,41 @@ class WPUM_EDD_SL_Plugin_Updater {
 	 * If available, show the changelog for sites in a multisite install.
 	 */
 	public function show_changelog() {
+		// A read-only view of the changelog, behind the update_plugins capability, so no nonce.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 
-		global $edd_plugin_data;
+		$action = isset( $_REQUEST['edd_sl_action'] ) ? sanitize_key( wp_unslash( $_REQUEST['edd_sl_action'] ) ) : '';
+		$plugin = isset( $_REQUEST['plugin'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['plugin'] ) ) : '';
+		$slug   = isset( $_REQUEST['slug'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['slug'] ) ) : '';
 
-		if( empty( $_REQUEST['edd_sl_action'] ) || 'view_plugin_changelog' != $_REQUEST['edd_sl_action'] ) {
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( 'view_plugin_changelog' !== $action || empty( $plugin ) || empty( $slug ) ) {
 			return;
 		}
 
-		if( empty( $_REQUEST['plugin'] ) ) {
+		// Every addon's updater hooks this, so only the one the link is for answers.
+		if ( $slug !== $this->slug ) {
 			return;
 		}
 
-		if( empty( $_REQUEST['slug'] ) ) {
-			return;
+		if ( ! current_user_can( 'update_plugins' ) ) {
+			wp_die( esc_html__( 'You do not have permission to install plugin updates', 'wp-user-manager' ), esc_html__( 'Error', 'wp-user-manager' ), array( 'response' => 403 ) );
 		}
 
-		if( ! current_user_can( 'update_plugins' ) ) {
-			wp_die( __( 'You do not have permission to install plugin updates', 'wp-user-manager' ), __( 'Error', 'wp-user-manager' ), array( 'response' => 403 ) );
-		}
-
-		$data         = $edd_plugin_data[ $_REQUEST['slug'] ];
+		$data         = $this->api_data;
 		$version_info = $this->get_cached_version_info();
 
-		if( false === $version_info ) {
+		if ( false === $version_info ) {
 
 			$api_params = array(
 				'edd_action' => 'get_version',
 				'item_name'  => isset( $data['item_name'] ) ? $data['item_name'] : false,
 				'item_id'    => isset( $data['item_id'] ) ? $data['item_id'] : false,
-				'slug'       => $_REQUEST['slug'],
+				'slug'       => $this->slug,
 				'author'     => $data['author'],
 				'url'        => home_url(),
-				'beta'       => ! empty( $data['beta'] )
+				'beta'       => ! empty( $data['beta'] ),
 			);
 
 			$verify_ssl = $this->verify_ssl();
@@ -536,7 +539,7 @@ class WPUM_EDD_SL_Plugin_Updater {
 			}
 
 			if ( ! empty( $version_info ) && isset( $version_info->sections ) ) {
-				$version_info->sections = maybe_unserialize( $version_info->sections );
+				$version_info->sections = $this->maybe_unserialize( $version_info->sections );
 			} else {
 				$version_info = false;
 			}
@@ -550,7 +553,7 @@ class WPUM_EDD_SL_Plugin_Updater {
 			$this->set_version_info_cache( $version_info );
 
 			// Delete the unneeded option
-			delete_option( md5( 'edd_plugin_' . sanitize_key( $_REQUEST['plugin'] ) . '_' . $this->beta . '_version_info' ) );
+			delete_option( md5( 'edd_plugin_' . sanitize_key( $plugin ) . '_' . $this->beta . '_version_info' ) );
 		}
 
 		if ( isset( $version_info->sections ) ) {
@@ -615,13 +618,28 @@ class WPUM_EDD_SL_Plugin_Updater {
 	}
 
 	/**
+	 * Unserializes a value from the store's response, never as a PHP object.
+	 *
+	 * @param mixed $value
+	 *
+	 * @return mixed
+	 */
+	private function maybe_unserialize( $value ) {
+		if ( ! is_string( $value ) || ! is_serialized( $value ) ) {
+			return $value;
+		}
+
+		return @unserialize( trim( $value ), array( 'allowed_classes' => false ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize, WordPress.PHP.NoSilencedErrors.Discouraged -- objects are refused.
+	}
+
+	/**
 	 * Returns if the SSL of the store should be verified.
 	 *
 	 * @since  1.6.13
 	 * @return bool
 	 */
 	private function verify_ssl() {
-		return (bool) apply_filters( 'edd_sl_api_request_verify_ssl', true, $this );
+		return (bool) apply_filters( 'wpum_edd_sl_api_request_verify_ssl', true, $this );
 	}
 
 }
