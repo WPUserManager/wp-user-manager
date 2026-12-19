@@ -38,10 +38,12 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		$this->admin    = $this->factory()->user->create( array( 'role' => 'administrator' ) );
 
 		add_filter( 'wp_redirect', array( $this, 'stop_redirect' ) );
+		add_filter( 'wp_die_handler', array( $this, 'die_handler' ) );
 	}
 
 	public function _tearDown() {
 		remove_filter( 'wp_redirect', array( $this, 'stop_redirect' ) );
+		remove_filter( 'wp_die_handler', array( $this, 'die_handler' ) );
 		remove_all_filters( 'editable_roles' );
 		remove_role( 'promoter' );
 		remove_role( 'reader' );
@@ -54,6 +56,15 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 
 	public function stop_redirect( $location ) {
 		throw new \RuntimeException( $location );
+	}
+
+	/**
+	 * Make wp_die() throw, so a refused request ends the test instead of the run.
+	 */
+	public function die_handler() {
+		return function ( $message ) {
+			throw new \LogicException( is_string( $message ) ? $message : 'wp_die' );
+		};
 	}
 
 	/**
@@ -129,7 +140,7 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		$this->limit_editable_roles();
 		wp_set_current_user( $this->promoter );
 
-		$this->expectException( \WPDieException::class );
+		$this->expectException( \LogicException::class );
 
 		try {
 			$this->submit( 'add', 'administrator', array( $this->member ) );
@@ -171,7 +182,7 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		get_userdata( $this->member )->add_role( 'editor' );
 		wp_set_current_user( $this->promoter );
 
-		$this->expectException( \WPDieException::class );
+		$this->expectException( \LogicException::class );
 
 		try {
 			$this->submit( 'remove', 'editor', array( $this->member ) );
