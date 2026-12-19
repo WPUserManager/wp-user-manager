@@ -151,6 +151,81 @@ class UploadBeforeValidationTest extends RegistrationTestCase {
 		$this->assertEmpty( $this->redisplayed_value( $form ), 'The redisplayed form should not offer the deleted file.' );
 	}
 
+	public function test_php_error_still_deletes_the_upload() {
+		$_POST = $this->registration_post();
+
+		$throw = function () {
+			throw new \TypeError( 'Simulated PHP error' );
+		};
+		add_filter( 'submit_wpum_form_validate_fields', $throw, 1 );
+
+		$thrown = false;
+		try {
+			\WPUM_Form_Registration::instance()->submit_handler();
+		} catch ( \TypeError $e ) {
+			$thrown = true;
+		}
+		remove_filter( 'submit_wpum_form_validate_fields', $throw, 1 );
+
+		$this->assertTrue( $thrown, 'The PHP error should still surface.' );
+		$this->assertCount( 1, $this->moved );
+		$this->assertFileDoesNotExist( $this->moved[0], 'The upload should be deleted when a PHP error stops the registration.' );
+	}
+
+	public function test_discarding_uploads_keeps_the_rest_of_a_repeater() {
+		$form = \WPUM_Form_Registration::instance();
+		$form->init_fields();
+
+		$offset = wpum_count_request_uploads();
+		$single = $this->upload_file();
+		$photo  = $this->upload_file();
+
+		$ref    = new \ReflectionProperty( $form, 'fields' );
+		$ref->setAccessible( true );
+		$fields = $ref->getValue( $form );
+
+		$fields['register'][ self::FIELD_KEY ]['value'] = $single;
+		$fields['register']['test_repeater']            = array(
+			'value' => array(
+				array(
+					'name'  => 'Ada',
+					'photo' => $photo['url'],
+				),
+				array(
+					'name'  => 'Grace',
+					'photo' => '',
+				),
+			),
+		);
+		$fields['register']['test_text'] = array( 'value' => 'kept' );
+		$ref->setValue( $form, $fields );
+
+		$discard = new \ReflectionMethod( $form, 'discard_uploads' );
+		$discard->setAccessible( true );
+		$discard->invoke( $form, $offset );
+
+		$fields = $ref->getValue( $form );
+
+		$this->assertFileDoesNotExist( $single['path'] );
+		$this->assertFileDoesNotExist( $photo['path'] );
+		$this->assertSame( '', $fields['register'][ self::FIELD_KEY ]['value'], 'A file field with only a deleted upload shows no file.' );
+		$this->assertSame(
+			array(
+				array(
+					'name'  => 'Ada',
+					'photo' => '',
+				),
+				array(
+					'name'  => 'Grace',
+					'photo' => '',
+				),
+			),
+			$fields['register']['test_repeater']['value'],
+			'A repeater keeps its rows and text, with only the deleted file blanked.'
+		);
+		$this->assertSame( 'kept', $fields['register']['test_text']['value'] );
+	}
+
 	public function test_successful_registration_keeps_the_upload() {
 		$_POST = $this->registration_post();
 
