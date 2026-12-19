@@ -21,6 +21,13 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 	public function _setUp() {
 		parent::_setUp();
 
+		// The roles code is only loaded in wp-admin.
+		if ( ! function_exists( 'wpum_register_default_roles' ) ) {
+			foreach ( array( 'class-wpum-role', 'class-wpum-capability', 'class-wpum-capability-group', 'class-wpum-collection', 'class-wpum-roles', 'functions' ) as $file ) {
+				require_once WPUM_PLUGIN_DIR . 'includes/roles/' . $file . '.php';
+			}
+		}
+
 		if ( ! class_exists( 'WPUM_User_Table' ) ) {
 			require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-user-table.php';
 		}
@@ -29,6 +36,7 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		// Below an administrator, but able to promote users.
 		add_role( 'promoter', 'Promoter', array( 'read' => true, 'list_users' => true, 'promote_users' => true ) );
 		add_role( 'reader', 'Reader', array( 'read' => true ) );
+		add_role( 'gold', 'Gold Member', array( 'read' => true, 'access_gold' => true ) );
 		wpum_register_default_roles( wp_roles() );
 		delete_transient( 'wpum_get_roles' );
 		delete_transient( 'wpum_get_roles_admin' );
@@ -53,6 +61,7 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		remove_all_filters( 'editable_roles' );
 		remove_role( 'promoter' );
 		remove_role( 'reader' );
+		remove_role( 'gold' );
 		wpum_register_default_roles( wp_roles() );
 		$_REQUEST = array();
 		$_GET     = array();
@@ -127,11 +136,38 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 	public function test_a_promoter_cannot_add_the_administrator_role_to_themselves() {
 		wp_set_current_user( $this->promoter );
 
-		$location = $this->submit( 'add', 'administrator', array( $this->promoter ) );
+		$this->expectException( \LogicException::class );
 
-		$this->assertSame( array( 'promoter' ), array_values( $this->roles_of( $this->promoter ) ) );
-		$this->assertStringContainsString( 'update=wpum-error-add-self', $location );
-		$this->assertFalse( user_can( $this->promoter, 'manage_options' ) );
+		try {
+			$this->submit( 'add', 'administrator', array( $this->promoter ) );
+		} finally {
+			$this->assertSame( array( 'promoter' ), array_values( $this->roles_of( $this->promoter ) ) );
+			$this->assertFalse( user_can( $this->promoter, 'manage_options' ) );
+		}
+	}
+
+	public function test_a_promoter_cannot_add_the_administrator_role_to_another_account() {
+		wp_set_current_user( $this->promoter );
+
+		$this->expectException( \LogicException::class );
+
+		try {
+			$this->submit( 'add', 'administrator', array( $this->member ) );
+		} finally {
+			$this->assertSame( array( 'subscriber' ), array_values( $this->roles_of( $this->member ) ) );
+		}
+	}
+
+	public function test_without_a_role_plugin_a_promoter_cannot_give_a_role_with_capabilities_they_lack() {
+		wp_set_current_user( $this->promoter );
+
+		$this->expectException( \LogicException::class );
+
+		try {
+			$this->submit( 'add', 'gold', array( $this->member ) );
+		} finally {
+			$this->assertSame( array( 'subscriber' ), array_values( $this->roles_of( $this->member ) ) );
+		}
 	}
 
 	public function test_a_promoter_can_add_a_role_to_themselves_that_gives_them_nothing_new() {
@@ -173,6 +209,15 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		$this->submit( 'add', 'administrator', array( $this->member ) );
 
 		$this->assertEqualsCanonicalizing( array( 'subscriber', 'administrator' ), $this->roles_of( $this->member ) );
+	}
+
+	public function test_an_administrator_can_give_a_role_with_a_capability_administrators_lack() {
+		wp_set_current_user( $this->admin );
+
+		$this->submit( 'add', 'gold', array( $this->member, $this->admin ) );
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'gold' ), $this->roles_of( $this->member ) );
+		$this->assertEqualsCanonicalizing( array( 'administrator', 'gold' ), $this->roles_of( $this->admin ) );
 	}
 
 	public function test_an_administrator_can_add_a_lower_role_to_themselves() {

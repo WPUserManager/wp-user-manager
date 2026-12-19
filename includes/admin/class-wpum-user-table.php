@@ -100,8 +100,6 @@ class WPUM_User_Table {
 			WPUM()->notices->register_notice( 'wpum_role_removed', 'success', sprintf( '<b>%s</b> role removed from <b>%d</b> %s.', ucwords( $role ), $count, $count > 1 ? 'users' : 'user' ), 'wp-user-manager' );
 		} elseif ( 'wpum-error-remove-admin' === $action ) {
 			WPUM()->notices->register_notice( 'wpum_admin_error', 'error', sprintf( 'You cannot remove the <b>%s</b> role from your account.', ucwords( $role ) ), 'wp-user-manager' );
-		} elseif ( 'wpum-error-add-self' === $action ) {
-			WPUM()->notices->register_notice( 'wpum_add_self_error', 'error', sprintf( 'You cannot add the <b>%s</b> role to your own account.', ucwords( $role ) ), 'wp-user-manager' );
 		}
 	}
 
@@ -136,15 +134,15 @@ class WPUM_User_Table {
 			return;
 		}
 
-		// Only a role this user may give, as WordPress checks on its own Change role action.
-		if ( ! wpum_is_role_editable( $role ) ) {
+		// Only a role this user may give, as WordPress checks on its own Change role action, and
+		// one that gives no capability they lack themselves.
+		if ( ! wpum_is_role_editable( $role ) || $this->role_exceeds_current_user( $role ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to give users that role.', 'wp-user-manager' ), 403 );
 		}
 
 		$m_role = wpum_get_role( $role );
 
-		$count  = 0;
-		$update = 'wpum-role-added';
+		$count = 0;
 
 		$users = array_filter( array_map( 'absint', (array) wp_unslash( $_REQUEST['users'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint on each.
 
@@ -160,11 +158,6 @@ class WPUM_User_Table {
 				continue;
 			}
 
-			if ( get_current_user_id() === $user_id && $this->role_raises_current_user( $role ) ) {
-				$update = 'wpum-error-add-self';
-				continue;
-			}
-
 			$user = new \WP_User( $user_id );
 
 			if ( ! in_array( $role, $user->roles, true ) ) {
@@ -173,7 +166,7 @@ class WPUM_User_Table {
 			}
 		}
 		wp_safe_redirect( add_query_arg( array(
-			'update' => $update,
+			'update' => 'wpum-role-added',
 			'name'   => $m_role->label,
 			'count'  => $count,
 		), 'users.php' ) );
@@ -182,17 +175,26 @@ class WPUM_User_Table {
 	}
 
 	/**
-	 * Whether a role would give the current user a capability they don't already have.
+	 * Whether a role has a capability the current user doesn't have, when nothing else limits
+	 * which roles they may give.
 	 *
-	 * Stops a user who can promote users from raising their own account, such as
-	 * adding the administrator role to themselves.
+	 * WordPress lists every role in get_editable_roles() unless a plugin filters it, so
+	 * without this a user who can promote users could give the administrator role to
+	 * themselves or to another account they control. When a plugin does limit the list,
+	 * its rules decide, as they do in WordPress. Users who can manage options can already
+	 * make every new user an administrator, and network user managers can on multisite,
+	 * so they're exempt.
 	 *
 	 * @param string $role
 	 *
 	 * @return bool
 	 */
-	protected function role_raises_current_user( $role ) {
-		if ( is_multisite() && current_user_can( 'manage_network_users' ) ) {
+	protected function role_exceeds_current_user( $role ) {
+		if ( current_user_can( 'manage_options' ) || ( is_multisite() && current_user_can( 'manage_network_users' ) ) ) {
+			return false;
+		}
+
+		if ( array_diff( array_keys( wp_roles()->roles ), wpum_get_editable_roles() ) ) {
 			return false;
 		}
 
