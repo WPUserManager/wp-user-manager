@@ -1452,16 +1452,16 @@
         },
         {
             "name": "wp-user-manager/wp-optionskit",
-            "version": "1.1.2",
+            "version": "1.1.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wp-optionskit.git",
-                "reference": "6253bda447991733bf8e19cb2123b41c666f3d62"
+                "reference": "ad93c547196c78edb1a327a9eeff56c7834874ea"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wp-optionskit/zipball/6253bda447991733bf8e19cb2123b41c666f3d62",
-                "reference": "6253bda447991733bf8e19cb2123b41c666f3d62",
+                "url": "https://api.github.com/repos/WPUserManager/wp-optionskit/zipball/ad93c547196c78edb1a327a9eeff56c7834874ea",
+                "reference": "ad93c547196c78edb1a327a9eeff56c7834874ea",
                 "shasum": ""
             },
             "require": {
@@ -1496,9 +1496,9 @@
             ],
             "support": {
                 "issues": "https://github.com/alessandrotesoro/wp-optionskit/issues/",
-                "source": "https://github.com/WPUserManager/wp-optionskit/tree/1.1.2"
+                "source": "https://github.com/WPUserManager/wp-optionskit/tree/1.1.3"
             },
-            "time": "2022-08-06T18:46:32+00:00"
+            "time": "2026-12-20T13:43:35+00:00"
         },
         {
             "name": "wp-user-manager/wpum-blocks",
