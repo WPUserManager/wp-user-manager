@@ -171,7 +171,7 @@ jQuery( function( $ ) {
 				return true;
 			}
 
-			addBtn.attr( 'disabled', true );
+			addBtn.prop( 'disabled', true );
 
 			return repeater.length < parseInt( maxRows );
 		}

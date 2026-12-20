@@ -5,7 +5,7 @@
 
 	$( document ).ready( function() {
 
-		$('.wpum-registration-form form').submit(function(e){
+		$('.wpum-registration-form form').on('submit', function(e){
 			if ( ! $('input[name="wpum_stripe_plan"]').length ) {
 				return;
 			}

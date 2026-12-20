@@ -50,7 +50,7 @@
 		var $mergeTagsButton = $('#wpum-display-tags-btn')
 		var $mergeTagsList = $('.wpum-email-tags-list')
 
-		$mergeTagsButton.click(function (e) {
+		$mergeTagsButton.on('click', function (e) {
 			var $this = $(e.currentTarget)
 			e.preventDefault()
 			$this.toggleClass('active')
@@ -63,7 +63,7 @@
 		// Don't ask me why but elements are duplicated and I'm tired of trying to figure this out.
 		// $('.wp-full-overlay').find('#wpum-editor-window').remove()
 
-		$editorButton.click(function (e) {
+		$editorButton.on('click', function (e) {
 			var $this = $(e.currentTarget)
 			e.preventDefault()
 			$this.toggleClass('active')
@@ -133,7 +133,7 @@
 			wp.customize.section(sectionID, function (section) {
 				section.expanded.bind(function (isExpanding) {
 					if (isExpanding === false && $editorButton.hasClass('active')) {
-						$editorButton.click()
+						$editorButton.trigger('click')
 					}
 				})
 			})
