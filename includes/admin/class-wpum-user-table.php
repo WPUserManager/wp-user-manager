@@ -121,25 +121,30 @@ class WPUM_User_Table {
 			return;
 		}
 
+		$role = '';
 		if ( ! empty( $_REQUEST['wpum-add-role-top'] ) && ! empty( $_REQUEST['wpum-add-role-submit-top'] ) ) {
 			$role = sanitize_text_field( wp_unslash( $_REQUEST['wpum-add-role-top'] ) );
 		} elseif ( ! empty( $_REQUEST['wpum-add-role-bottom'] ) && ! empty( $_REQUEST['wpum-add-role-submit-bottom'] ) ) {
 			$role = sanitize_text_field( wp_unslash( $_REQUEST['wpum-add-role-bottom'] ) );
 		}
 
-		$m_role = wpum_get_role( $role );
-		$roles  = array_column( wpum_get_roles( false, true ), 'value' );
+		$roles = array_column( wpum_get_roles( false, true ), 'value' );
 
 		if ( empty( $role ) || ! in_array( $role, $roles, true ) ) {
 			return;
 		}
 
+		// Only a role this user may give, as WordPress checks on its own Change role action, and
+		// one that gives no capability they lack themselves.
+		if ( ! wpum_is_role_editable( $role ) || $this->role_exceeds_current_user( $role ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to give users that role.', 'wp-user-manager' ), 403 );
+		}
+
+		$m_role = wpum_get_role( $role );
+
 		$count = 0;
 
-		$users = filter_input( INPUT_GET, 'users', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY );
-		if ( empty( $users ) ) {
-			$users = array();
-		}
+		$users = array_filter( array_map( 'absint', (array) wp_unslash( $_REQUEST['users'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint on each.
 
 		foreach ( $users as $user_id ) {
 
@@ -170,6 +175,45 @@ class WPUM_User_Table {
 	}
 
 	/**
+	 * Whether a role has a capability the current user doesn't have, when nothing else limits
+	 * which roles they may give.
+	 *
+	 * WordPress lists every role in get_editable_roles() unless a plugin filters it, so
+	 * without this a user who can promote users could give the administrator role to
+	 * themselves or to another account they control. When a plugin does limit the list,
+	 * its rules decide, as they do in WordPress. Users who can manage options can already
+	 * make every new user an administrator, and network user managers can on multisite,
+	 * so they're exempt.
+	 *
+	 * @param string $role
+	 *
+	 * @return bool
+	 */
+	protected function role_exceeds_current_user( $role ) {
+		if ( current_user_can( 'manage_options' ) || ( is_multisite() && current_user_can( 'manage_network_users' ) ) ) {
+			return false;
+		}
+
+		if ( array_diff( array_keys( wp_roles()->roles ), wpum_get_editable_roles() ) ) {
+			return false;
+		}
+
+		$role_object = get_role( $role );
+		if ( ! $role_object ) {
+			return true;
+		}
+
+		// What the user can do now, including what user_has_cap filters grant or deny.
+		foreach ( array_keys( array_filter( $role_object->capabilities ) ) as $cap ) {
+			if ( ! current_user_can( $cap ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Handle removing roles in bulk
 	 */
 	public function handle_users_role_bulk_remove() {
@@ -187,6 +231,7 @@ class WPUM_User_Table {
 			return;
 		}
 
+		$role = '';
 		if ( ! empty( $_REQUEST['wpum-remove-role-top'] ) && ! empty( $_REQUEST['wpum-remove-role-submit-top'] ) ) {
 			$role = sanitize_text_field( wp_unslash( $_REQUEST['wpum-remove-role-top'] ) );
 		} elseif ( ! empty( $_REQUEST['wpum-remove-role-bottom'] ) && ! empty( $_REQUEST['wpum-remove-role-submit-bottom'] ) ) {
@@ -199,15 +244,17 @@ class WPUM_User_Table {
 			return;
 		}
 
+		// Only a role this user may give can be taken away.
+		if ( ! wpum_is_role_editable( $role ) ) {
+			wp_die( esc_html__( 'Sorry, you are not allowed to remove that role.', 'wp-user-manager' ), 403 );
+		}
+
 		$current_user = wp_get_current_user();
 		$m_role       = wpum_get_role( $role );
 		$update       = 'wpum-role-removed';
 
 		$count = 0;
-		$users = filter_input( INPUT_GET, 'users', FILTER_VALIDATE_INT, FILTER_REQUIRE_ARRAY );
-		if ( empty( $users ) ) {
-			$users = array();
-		}
+		$users = array_filter( array_map( 'absint', (array) wp_unslash( $_REQUEST['users'] ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint on each.
 
 		foreach ( $users as $user_id ) {
 

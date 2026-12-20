@@ -249,8 +249,7 @@ class WPUM_Form_Profile extends WPUM_Form {
 
 			$this->init_fields();
 
-			$values = $this->get_posted_fields();
-
+			// Check the nonce before reading any field: reading a file field uploads the file.
 			$nonce = filter_input( INPUT_POST, 'account_update_nonce' );
 
 			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'verify_account_form' ) ) {
@@ -260,6 +259,8 @@ class WPUM_Form_Profile extends WPUM_Form {
 			if ( empty( $_POST['submit_account'] ) ) {
 				return;
 			}
+
+			$values = $this->get_posted_fields();
 
 			$return = $this->validate_fields( $values );
 			if ( is_wp_error( $return ) ) {
