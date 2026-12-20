@@ -39,7 +39,7 @@ class WPUM_Addon_ACF {
 
 		$mark = '<img style="width:13px; margin-right: 10px;" src="' . WPUM_PLUGIN_URL . '/assets/images/logo.svg" title="WP User Manager">';
 
-		add_meta_box( 'wpum-acf-group-settings', $mark . __( 'WP User Manager' ), array( $this, 'setting_metabox' ), 'acf-field-group', 'side' );
+		add_meta_box( 'wpum-acf-group-settings', $mark . __( 'WP User Manager', 'wp-user-manager' ), array( $this, 'setting_metabox' ), 'acf-field-group', 'side' );
 	}
 
 	/**

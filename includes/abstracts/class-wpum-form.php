@@ -365,11 +365,18 @@ abstract class WPUM_Form {
 					}
 					if ( ! empty( $check_value ) ) {
 						foreach ( $check_value as $file_url ) {
-							$file_url  = current( explode( '?', $file_url ) );
+							// A multiple-file field holds one url and path array per upload.
+							if ( is_array( $file_url ) ) {
+								$file_url = isset( $file_url['url'] ) ? $file_url['url'] : '';
+							}
+							if ( ! is_scalar( $file_url ) || '' === (string) $file_url ) {
+								continue;
+							}
+							$file_url  = current( explode( '?', (string) $file_url ) );
 							$file_info = wp_check_filetype( $file_url );
 							if ( ! is_numeric( $file_url ) && $file_info && ! in_array( $file_info['ext'], $allowed_exts, true ) ) {
 								// translators: %1s$ field label %2$s file extension %3$s allowed extensions
-								return new WP_Error( 'validation-error', sprintf( __( '"%1$s" (filetype %2$s) needs to be one of the following file types: %3$s', 'wp-user-manager' ), $field['label'], $file_info['ext'], $allowed_exts ) );
+								return new WP_Error( 'validation-error', sprintf( __( '"%1$s" (filetype %2$s) needs to be one of the following file types: %3$s', 'wp-user-manager' ), $field['label'], $file_info['ext'], implode( ', ', $allowed_exts ) ) );
 							}
 						}
 					}

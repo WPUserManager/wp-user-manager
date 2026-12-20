@@ -63,7 +63,7 @@ class WPUM_Field_Text extends WPUM_Field_Type {
 					'inputType' => 'text',
 					'label'     => esc_html__( 'Pattern', 'wp-user-manager' ),
 					'model'     => 'pattern',
-					'hint'      => esc_html__( 'A regular expression to validate number formats.', 'wp-user-manager' ) . ' <a target="_blank" href="http://html5pattern.com/">' . esc_html__( 'Example patterns' ) . '</a>',
+					'hint'      => esc_html__( 'A regular expression to validate number formats.', 'wp-user-manager' ) . ' <a target="_blank" href="http://html5pattern.com/">' . esc_html__( 'Example patterns', 'wp-user-manager' ) . '</a>',
 				),
 			),
 		);

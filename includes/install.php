@@ -21,7 +21,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @return void
  */
-function wp_user_manager_install( $network_wide = false ) {
+function wpum_install( $network_wide = false ) {
 
 	global $wpdb;
 
