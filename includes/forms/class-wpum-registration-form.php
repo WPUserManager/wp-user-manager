@@ -79,7 +79,7 @@ class WPUM_Registration_Form {
 			return;
 		}
 
-		if ( is_a( $_id_or_form, 'WPUM_DB_Registration_Forms' ) ) {
+		if ( $_id_or_form instanceof WPUM_DB_Registration_Forms ) {
 			$form = $_id_or_form;
 		} else {
 			$_id_or_form = intval( $_id_or_form );
@@ -244,7 +244,7 @@ class WPUM_Registration_Form {
 		reset( $found_role );
 		$first_key = key( $found_role );
 
-		if ( array_key_exists( $first_key, $available_roles ) ) {
+		if ( null !== $first_key && array_key_exists( $first_key, $available_roles ) ) {
 			$role = $available_roles[ $first_key ]['label'];
 		}
 
