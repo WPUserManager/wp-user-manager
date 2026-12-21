@@ -188,6 +188,9 @@ class WPUM_Avatars {
 	 * a flattened oval and Users > Profile squashes it into 96x96. On the front end
 	 * only the admin bar is touched, so theme avatars are left alone.
 	 *
+	 * The CSS rides on core's admin-bar stylesheet, which WordPress only prints when
+	 * the admin bar is showing (always, in wp-admin).
+	 *
 	 * @return void
 	 */
 	public function enqueue_avatar_styles() {
@@ -197,13 +200,9 @@ class WPUM_Avatars {
 
 		if ( is_admin() ) {
 			$css .= ' img.avatar { object-fit: cover; }';
-		} elseif ( ! is_admin_bar_showing() ) {
-			return;
 		}
 
-		wp_register_style( 'wpum-avatars', false, array(), WPUM_VERSION );
-		wp_enqueue_style( 'wpum-avatars' );
-		wp_add_inline_style( 'wpum-avatars', $css );
+		wp_add_inline_style( 'admin-bar', $css );
 	}
 
 	/**

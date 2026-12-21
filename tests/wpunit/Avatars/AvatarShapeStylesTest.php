@@ -18,6 +18,13 @@ class AvatarShapeStylesTest extends WPUMTestCase {
 	 */
 	protected $avatars;
 
+	/**
+	 * Inline CSS on the admin-bar handle before each test.
+	 *
+	 * @var mixed
+	 */
+	protected $original_inline;
+
 	public function _setUp() {
 		parent::_setUp();
 
@@ -29,15 +36,15 @@ class AvatarShapeStylesTest extends WPUMTestCase {
 
 		$this->avatars = new WPUM_Avatars();
 
-		wp_deregister_style( 'wpum-avatars' );
+		$this->original_inline = wp_styles()->get_data( 'admin-bar', 'after' );
+		wp_styles()->add_data( 'admin-bar', 'after', array() );
 	}
 
 	public function _tearDown() {
 		remove_all_filters( 'get_avatar_url' );
 		remove_action( 'admin_enqueue_scripts', array( $this->avatars, 'enqueue_avatar_styles' ) );
 		remove_action( 'wp_enqueue_scripts', array( $this->avatars, 'enqueue_avatar_styles' ) );
-		remove_all_filters( 'show_admin_bar' );
-		wp_deregister_style( 'wpum-avatars' );
+		wp_styles()->add_data( 'admin-bar', 'after', $this->original_inline );
 		set_current_screen( 'front' );
 
 		global $wpum_options;
@@ -49,12 +56,12 @@ class AvatarShapeStylesTest extends WPUMTestCase {
 	}
 
 	/**
-	 * The inline CSS attached to the wpum-avatars handle.
+	 * The inline CSS attached to core's admin-bar stylesheet.
 	 *
 	 * @return string
 	 */
 	protected function inline_css() {
-		return implode( ' ', (array) wp_styles()->get_data( 'wpum-avatars', 'after' ) );
+		return implode( ' ', (array) wp_styles()->get_data( 'admin-bar', 'after' ) );
 	}
 
 	public function test_styles_hooked_in_admin_and_front_end() {
@@ -67,33 +74,24 @@ class AvatarShapeStylesTest extends WPUMTestCase {
 
 		$this->avatars->enqueue_avatar_styles();
 
-		$this->assertTrue( wp_style_is( 'wpum-avatars', 'enqueued' ) );
 		$css = $this->inline_css();
 		$this->assertStringContainsString( 'img.avatar { object-fit: cover; }', $css );
+		$this->assertMatchesRegularExpression( '/(^|[},]\s*)img\.avatar/', $css, 'wp-admin should crop every avatar, not just the admin bar.' );
 		$this->assertStringContainsString( '#wp-admin-bar-my-account.with-avatar > a img', $css );
 		$this->assertStringContainsString( 'aspect-ratio: 1 / 1', $css );
 	}
 
 	public function test_front_end_only_touches_the_admin_bar() {
-		add_filter( 'show_admin_bar', '__return_true' );
+		set_current_screen( 'front' );
 
 		$this->avatars->enqueue_avatar_styles();
 
-		$this->assertTrue( wp_style_is( 'wpum-avatars', 'enqueued' ) );
 		$css = $this->inline_css();
 		$this->assertStringContainsString( '#wpadminbar img.avatar { object-fit: cover; }', $css );
 		$this->assertStringContainsString( 'aspect-ratio: 1 / 1', $css );
 
 		// No unscoped rule that could change avatars in the theme.
 		$this->assertDoesNotMatchRegularExpression( '/(^|[},]\s*)img\.avatar/', $css );
-	}
-
-	public function test_front_end_without_admin_bar_loads_nothing() {
-		add_filter( 'show_admin_bar', '__return_false' );
-
-		$this->avatars->enqueue_avatar_styles();
-
-		$this->assertFalse( wp_style_is( 'wpum-avatars', 'enqueued' ) );
 	}
 
 	public function test_not_hooked_when_custom_avatars_disabled() {
