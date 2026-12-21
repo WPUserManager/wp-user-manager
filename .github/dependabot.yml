@@ -1,0 +1,18 @@
+# Dependabot for npm: security fixes only, grouped into one PR.
+# Routine version updates are off (open-pull-requests-limit: 0) because CI
+# doesn't build or test these npm packages, so a lockfile change can't be
+# checked automatically.
+# There's no target-branch on purpose: security updates always use the default
+# branch, and setting target-branch would stop these options from applying to
+# them.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
