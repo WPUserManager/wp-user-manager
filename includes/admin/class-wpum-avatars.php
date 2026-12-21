@@ -39,6 +39,10 @@ class WPUM_Avatars {
 
 			// Set user uploaded avatar a higher priority than the default avatar.
 			add_filter( 'get_avatar_url', array( $this, 'set_avatar_url' ), 11, 3 );
+
+			// Uploaded avatars can be any shape, so crop them to a square where WordPress shows them.
+			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_avatar_styles' ) );
+			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_avatar_styles' ) );
 		}
 
 		if ( ! wpum_get_option( 'disable_profile_cover' ) ) {
@@ -174,6 +178,32 @@ class WPUM_Avatars {
 		}
 
 		return apply_filters( 'wpum_get_avatar_url', $url, $id_or_email, $args );
+	}
+
+	/**
+	 * Crop custom avatars to a square in wp-admin and the admin bar.
+	 *
+	 * WordPress assumes avatars are square, as Gravatars are. A custom avatar is the
+	 * uploaded image as-is, so without this the admin bar shows a landscape image as
+	 * a flattened oval and Users > Profile squashes it into 96x96. On the front end
+	 * only the admin bar is touched, so theme avatars are left alone.
+	 *
+	 * @return void
+	 */
+	public function enqueue_avatar_styles() {
+		$css = '#wpadminbar img.avatar { object-fit: cover; }'
+			. ' #wpadminbar #wp-admin-bar-my-account.with-avatar > a img,'
+			. ' #wpadminbar #wp-admin-bar-my-account.with-avatar > .ab-empty-item img { aspect-ratio: 1 / 1; }';
+
+		if ( is_admin() ) {
+			$css .= ' img.avatar { object-fit: cover; }';
+		} elseif ( ! is_admin_bar_showing() ) {
+			return;
+		}
+
+		wp_register_style( 'wpum-avatars', false, array(), WPUM_VERSION );
+		wp_enqueue_style( 'wpum-avatars' );
+		wp_add_inline_style( 'wpum-avatars', $css );
 	}
 
 	/**
