@@ -104,6 +104,17 @@ class WPUM_Addon_WPML {
 	}
 
 	/**
+	 * Is this the notices library's AJAX request to dismiss a notice?
+	 *
+	 * @return bool
+	 */
+	public function is_dismiss_request() {
+		$action = isset( $_REQUEST['action'] ) ? sanitize_key( wp_unslash( $_REQUEST['action'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		return wp_doing_ajax() && 'tdp_dismiss_notice' === $action;
+	}
+
+	/**
 	 * Should the notice show on this request?
 	 *
 	 * @return bool
@@ -113,9 +124,13 @@ class WPUM_Addon_WPML {
 			return false;
 		}
 
+		if ( WPUM()->notices->is_dismissed( self::NOTICE_ID ) ) {
+			return false;
+		}
+
 		// The dismiss request goes to admin-ajax.php, which has no page parameter. The
 		// notice must still be registered there, or the dismissal can't find it.
-		if ( ! wp_doing_ajax() && ! $this->is_wpum_screen() ) {
+		if ( ! $this->is_dismiss_request() && ! $this->is_wpum_screen() ) {
 			return false;
 		}
 
@@ -142,7 +157,7 @@ class WPUM_Addon_WPML {
 		} else {
 			$message = sprintf(
 				// translators: %s URL of the WPML add-on page
-				__( '<strong>WP User Manager:</strong> WPML is active. To translate custom fields, emails, and the account and profile pages, you need the <a href="%s" target="_blank">WP User Manager WPML add-on</a>.', 'wp-user-manager' ),
+				__( '<strong>WP User Manager:</strong> WPML is active. To translate custom fields, emails, and the account and profile pages, you need the <a href="%s" target="_blank" rel="noopener noreferrer">WP User Manager WPML add-on</a>.', 'wp-user-manager' ),
 				esc_url( self::ADDON_URL )
 			);
 		}

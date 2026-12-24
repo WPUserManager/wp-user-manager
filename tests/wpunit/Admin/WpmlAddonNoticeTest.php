@@ -205,10 +205,28 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 	public function test_registered_on_the_ajax_dismiss_request() {
 		unset( $_GET['page'] );
 		add_filter( 'wp_doing_ajax', '__return_true' );
+		$_REQUEST['action'] = 'tdp_dismiss_notice';
 
 		$this->notice()->register_notice();
 
 		$this->assertIsArray( WPUM()->notices->get_notice( WPUM_Addon_WPML::NOTICE_ID ) );
+	}
+
+	public function test_not_registered_on_other_ajax_requests() {
+		unset( $_GET['page'] );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		$_REQUEST['action'] = 'heartbeat';
+
+		$this->notice()->register_notice();
+
+		$this->assertFalse( WPUM()->notices->get_notice( WPUM_Addon_WPML::NOTICE_ID ) );
+	}
+
+	public function test_not_registered_once_dismissed() {
+		$this->notice()->register_notice();
+		WPUM()->notices->dismiss_notice( WPUM_Addon_WPML::NOTICE_ID );
+
+		$this->assertFalse( $this->notice()->should_show() );
 	}
 
 	public function test_dismissed_notice_is_not_printed() {
