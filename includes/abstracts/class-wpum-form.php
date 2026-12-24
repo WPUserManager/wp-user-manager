@@ -333,6 +333,10 @@ abstract class WPUM_Form {
 					continue;
 				}
 				if ( $field['required'] && empty( $values[ $group_key ][ $key ] ) ) {
+					// Fields without a label, such as the privacy policy checkbox, bring their own message.
+					if ( empty( $field['label'] ) && ! empty( $field['required_message'] ) ) {
+						return new WP_Error( 'validation-error', $field['required_message'] );
+					}
 					// translators: %s field label
 					return new WP_Error( 'validation-error', sprintf( __( '%s is a required field', 'wp-user-manager' ), $field['label'] ) );
 				}

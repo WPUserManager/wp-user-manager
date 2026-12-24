@@ -382,12 +382,13 @@ class WPUM_Form_Registration extends WPUM_Form {
 				$terms_page = $registration_form->get_setting( 'terms_page', array() );
 				if ( isset( $terms_page[0] ) ) {
 					$fields['terms'] = array(
-						'label'       => false,
-						'type'        => 'checkbox',
+						'label'            => false,
+						'type'             => 'checkbox',
 						// translators: %s terms page URL
-						'description' => apply_filters( 'wpum_terms_text', sprintf( __( 'By registering to this website you agree to the <a href="%s" target="_blank">terms & conditions</a>.', 'wp-user-manager' ), get_permalink( $terms_page[0] ) ) ),
-						'required'    => true,
-						'priority'    => 9999,
+						'description'      => apply_filters( 'wpum_terms_text', sprintf( __( 'By registering to this website you agree to the <a href="%s" target="_blank">terms & conditions</a>.', 'wp-user-manager' ), get_permalink( $terms_page[0] ) ) ),
+						'required'         => true,
+						'required_message' => __( 'Please accept the terms and conditions to register.', 'wp-user-manager' ),
+						'priority'         => 9999,
 					);
 				}
 			}
@@ -398,12 +399,13 @@ class WPUM_Form_Registration extends WPUM_Form {
 				$blogname    = get_bloginfo( 'name' );
 
 				$fields['privacy'] = array(
-					'label'       => false,
-					'type'        => 'checkbox',
+					'label'            => false,
+					'type'             => 'checkbox',
 					// translators: %1$s privacy page URL %2$s blog name
-					'description' => apply_filters( 'wpum_privacy_text', sprintf( __( 'I have read and accept the <a href="%1$s" target="_blank">privacy policy</a> and allow "%2$s" to collect and store the data I submit through this form.', 'wp-user-manager' ), $privacy_url, $blogname ), $privacy_url, $blogname ),
-					'required'    => true,
-					'priority'    => 9999,
+					'description'      => apply_filters( 'wpum_privacy_text', sprintf( __( 'I have read and accept the <a href="%1$s" target="_blank">privacy policy</a> and allow "%2$s" to collect and store the data I submit through this form.', 'wp-user-manager' ), $privacy_url, $blogname ), $privacy_url, $blogname ),
+					'required'         => true,
+					'required_message' => __( 'Please accept the privacy policy to register.', 'wp-user-manager' ),
+					'priority'         => 9999,
 				);
 			}
 		}
