@@ -88,4 +88,54 @@ class ValidationTest extends RegistrationTestCase {
 
 		$this->assertFalse( $user_id, 'Registration should fail when privacy checkbox is not accepted' );
 	}
+
+	/**
+	 * The errors the last submitted registration form would show.
+	 *
+	 * @return array
+	 */
+	private function get_form_errors() {
+		$errors = array();
+		$filter = function ( $form_errors ) use ( &$errors ) {
+			$errors = $form_errors;
+
+			return array();
+		};
+
+		add_filter( 'wpum_form_errors', $filter );
+		\WPUM_Form_Registration::instance()->show_errors();
+		remove_filter( 'wpum_form_errors', $filter );
+
+		return $errors;
+	}
+
+	public function test_issue_633_privacy_not_accepted_error_names_the_privacy_policy() {
+		update_option( 'wp_page_for_privacy_policy', $this->factory()->post->create( array( 'post_type' => 'page' ) ) );
+
+		$user_id = $this->submit_registration( $this->get_valid_registration_data( array(
+			'register' => array( 'privacy' => '' ),
+		) ) );
+
+		$this->assertFalse( $user_id );
+		$this->assertSame( array( 'Please accept the privacy policy to register.' ), $this->get_form_errors() );
+	}
+
+	public function test_issue_633_terms_not_accepted_error_names_the_terms() {
+		$this->default_form->update_meta( 'enable_terms', true );
+		$this->default_form->update_meta( 'terms_page', array( $this->factory()->post->create( array( 'post_type' => 'page' ) ) ) );
+
+		$user_id = $this->submit_registration( $this->get_valid_registration_data() );
+
+		$this->assertFalse( $user_id );
+		$this->assertSame( array( 'Please accept the terms and conditions to register.' ), $this->get_form_errors() );
+	}
+
+	public function test_issue_633_labelled_required_field_keeps_its_message() {
+		$user_id = $this->submit_registration( $this->get_valid_registration_data( array(
+			'register' => array( 'user_email' => '' ),
+		) ) );
+
+		$this->assertFalse( $user_id );
+		$this->assertSame( array( 'Email is a required field' ), $this->get_form_errors() );
+	}
 }
