@@ -53,7 +53,11 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		update_user_meta( $user_id, 'user_cover', 'x&a=b' );
 		update_option( 'wpum_version', '2.10.12' );
 
+		// wp-browser's Ajax test case defines DOING_AJAX for the rest of the run.
+		add_filter( 'wp_doing_ajax', '__return_false' );
 		( new ReflectionClass( 'WPUM_Plugin_Updates' ) )->newInstanceWithoutConstructor()->maybe_perform_minor_upgrades();
+
+		remove_filter( 'wp_doing_ajax', '__return_false' );
 
 		$this->assertSame( '', get_user_meta( $user_id, 'user_cover', true ) );
 	}

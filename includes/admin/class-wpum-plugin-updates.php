@@ -33,7 +33,7 @@ class WPUM_Plugin_Updates {
 	 * Perform minor database upgrades without prompting the user.
 	 */
 	public function maybe_perform_minor_upgrades() {
-		if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+		if ( wp_doing_ajax() ) {
 			return;
 		}
 
