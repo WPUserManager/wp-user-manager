@@ -52,7 +52,30 @@ test.describe('Image field preview on Edit User screen', () => {
     );
     await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
 
-    expect((await attachmentResponse).status()).toBe(200);
+    const response = await attachmentResponse;
+    expect(response.status()).toBe(200);
+    expect((await response.request().allHeaders())['x-wp-nonce']).toBeTruthy();
     await expect(page.locator('.cf-file__name').filter({ hasText: /^e2e-cover.*\.jpg$/ })).toBeVisible();
+  });
+
+  test('sends no nonce when the stored value adds query arguments', async ({ page }) => {
+    const storedUrl = wpCli(`user meta get ${userId} user_cover`).trim().split('\n').pop()!.trim();
+    // The field adds the stored value to the request URL as it is.
+    wpCli(`user meta update ${userId} user_cover "${storedUrl}&extra=1"`);
+
+    try {
+      await wpAdminLogin(page);
+
+      const attachmentRequest = page.waitForRequest((request) =>
+        request.url().includes('carbon-fields/v1/attachment')
+      );
+      await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+
+      const request = await attachmentRequest;
+      expect(request.url()).toContain('&extra=1');
+      expect((await request.allHeaders())['x-wp-nonce']).toBeUndefined();
+    } finally {
+      wpCli(`user meta update ${userId} user_cover "${storedUrl}"`);
+    }
   });
 });
