@@ -48,6 +48,7 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 	public function _tearDown() {
 		unset( $_GET['page'] );
 		remove_all_filters( 'wpum_show_wpml_addon_notice' );
+		remove_all_filters( 'wp_doing_ajax' );
 		$this->clear_registered_notices();
 		delete_option( 'tdp_dismissed_notices' );
 		wp_cache_delete( 'plugins', 'plugins' );
@@ -199,6 +200,15 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 		$this->notice()->register_notice();
 
 		$this->assertFalse( WPUM()->notices->get_notice( WPUM_Addon_WPML::NOTICE_ID ) );
+	}
+
+	public function test_registered_on_the_ajax_dismiss_request() {
+		unset( $_GET['page'] );
+		add_filter( 'wp_doing_ajax', '__return_true' );
+
+		$this->notice()->register_notice();
+
+		$this->assertIsArray( WPUM()->notices->get_notice( WPUM_Addon_WPML::NOTICE_ID ) );
 	}
 
 	public function test_dismissed_notice_is_not_printed() {

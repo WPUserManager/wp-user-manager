@@ -109,7 +109,13 @@ class WPUM_Addon_WPML {
 	 * @return bool
 	 */
 	public function should_show() {
-		if ( ! current_user_can( 'manage_options' ) || ! $this->is_wpml_active() || $this->is_addon_active() || ! $this->is_wpum_screen() ) {
+		if ( ! current_user_can( 'manage_options' ) || ! $this->is_wpml_active() || $this->is_addon_active() ) {
+			return false;
+		}
+
+		// The dismiss request goes to admin-ajax.php, which has no page parameter. The
+		// notice must still be registered there, or the dismissal can't find it.
+		if ( ! wp_doing_ajax() && ! $this->is_wpum_screen() ) {
 			return false;
 		}
 
