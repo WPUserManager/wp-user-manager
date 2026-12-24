@@ -58,10 +58,10 @@ test.describe('Image field preview on Edit User screen', () => {
     await expect(page.locator('.cf-file__name').filter({ hasText: /^e2e-cover.*\.jpg$/ })).toBeVisible();
   });
 
-  test('sends no nonce when the stored value adds query arguments', async ({ page }) => {
+  test('sends a stored value holding & and = as one argument', async ({ page }) => {
     const storedUrl = wpCli(`user meta get ${userId} user_cover`).trim().split('\n').pop()!.trim();
-    // The field adds the stored value to the request URL as it is.
-    wpCli(`user meta update ${userId} user_cover "${storedUrl}&extra=1"`);
+    const value = `${storedUrl}?a=1&extra=1`;
+    wpCli(`user meta update ${userId} user_cover "${value}"`);
 
     try {
       await wpAdminLogin(page);
@@ -71,9 +71,10 @@ test.describe('Image field preview on Edit User screen', () => {
       );
       await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
 
-      const request = await attachmentRequest;
-      expect(request.url()).toContain('&extra=1');
-      expect((await request.allHeaders())['x-wp-nonce']).toBeUndefined();
+      const url = new URL((await attachmentRequest).url());
+      const keys = [...url.searchParams.keys()].filter((key) => key !== 'rest_route').sort();
+      expect(keys).toEqual(['type', 'value']);
+      expect(url.searchParams.get('value')).toBe(value);
     } finally {
       wpCli(`user meta update ${userId} user_cover "${storedUrl}"`);
     }
