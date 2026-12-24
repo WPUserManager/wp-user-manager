@@ -881,6 +881,9 @@ function wpum_carbon_fields_rest_nonce() {
 		var route = -1 === cut ? rest : rest.slice( 0, cut );
 		var query = -1 === cut ? '' : rest.slice( cut + 1 );
 		if ( 'carbon-fields/v1/attachment' === route ) {
+			if ( options.data ) {
+				return;
+			}
 			var keys = query.split( '&' ).map( function( pair ) {
 				return pair.split( '=' )[0];
 			} ).sort().join( '&' );
