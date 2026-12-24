@@ -138,4 +138,22 @@ class ValidationTest extends RegistrationTestCase {
 		$this->assertFalse( $user_id );
 		$this->assertSame( array( 'Email is a required field' ), $this->get_form_errors() );
 	}
+
+	public function test_issue_633_checkbox_given_a_label_keeps_the_label_in_its_message() {
+		update_option( 'wp_page_for_privacy_policy', $this->factory()->post->create( array( 'post_type' => 'page' ) ) );
+		$filter = function ( $fields ) {
+			$fields['privacy']['label'] = 'Data consent';
+
+			return $fields;
+		};
+		add_filter( 'wpum_get_registration_fields', $filter );
+
+		$user_id = $this->submit_registration( $this->get_valid_registration_data( array(
+			'register' => array( 'privacy' => '' ),
+		) ) );
+		remove_filter( 'wpum_get_registration_fields', $filter );
+
+		$this->assertFalse( $user_id );
+		$this->assertSame( array( 'Data consent is a required field' ), $this->get_form_errors() );
+	}
 }
