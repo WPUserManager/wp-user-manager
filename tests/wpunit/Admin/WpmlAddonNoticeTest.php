@@ -21,13 +21,21 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 	 */
 	public $addon_active = false;
 
+	/**
+	 * Whether the test double reports String Translation and Translation Management as active.
+	 *
+	 * @var bool
+	 */
+	public $requirements_met = true;
+
 	public function _setUp() {
 		parent::_setUp();
 
 		require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-addon-wpml.php';
 
-		$this->wpml_active  = true;
-		$this->addon_active = false;
+		$this->wpml_active      = true;
+		$this->addon_active     = false;
+		$this->requirements_met = true;
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$_GET['page'] = 'wpum-settings';
@@ -68,6 +76,10 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 
 			public function is_addon_active() {
 				return $this->test->addon_active;
+			}
+
+			public function has_wpml_requirements() {
+				return $this->test->requirements_met;
 			}
 		};
 	}
@@ -153,6 +165,22 @@ class WpmlAddonNoticeTest extends WPUMTestCase {
 		$this->assertStringContainsString( 'activate the WP User Manager WPML add-on', $message );
 		$this->assertStringContainsString( admin_url( 'plugins.php' ), $message );
 		$this->assertStringNotContainsString( 'wpusermanager.com/addons/wpml', $message );
+	}
+
+	public function test_no_requirements_sentence_when_string_and_translation_management_are_active() {
+		$this->set_installed_plugins( array( 'wp-user-manager/wp-user-manager.php' ) );
+
+		$this->assertStringNotContainsString( 'String Translation', $this->notice()->get_message() );
+	}
+
+	public function test_names_missing_wpml_plugins_the_addon_needs() {
+		$this->requirements_met = false;
+
+		$this->set_installed_plugins( array( 'wp-user-manager/wp-user-manager.php' ) );
+		$this->assertStringContainsString( 'WPML String Translation and WPML Translation Management', $this->notice()->get_message() );
+
+		$this->set_installed_plugins( array( 'wp-user-manager/wp-user-manager.php', 'wpum-wpml/wpum-wpml.php' ) );
+		$this->assertStringContainsString( 'WPML String Translation and WPML Translation Management', $this->notice()->get_message() );
 	}
 
 	public function test_registers_a_dismissible_notice() {

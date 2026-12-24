@@ -52,6 +52,16 @@ class WPUM_Addon_WPML {
 	}
 
 	/**
+	 * Are the WPML plugins the add-on needs besides WPML itself active? Without
+	 * String Translation and Translation Management, the add-on deactivates itself.
+	 *
+	 * @return bool
+	 */
+	public function has_wpml_requirements() {
+		return defined( 'WPML_ST_VERSION' ) && defined( 'WPML_TM_VERSION' );
+	}
+
+	/**
 	 * Is the WPML add-on active?
 	 *
 	 * @return bool
@@ -118,18 +128,24 @@ class WPUM_Addon_WPML {
 	 */
 	public function get_message() {
 		if ( $this->is_addon_installed() ) {
-			return sprintf(
+			$message = sprintf(
 				// translators: %s URL of the Plugins screen
 				__( '<strong>WP User Manager:</strong> WPML is active. To translate custom fields, emails, and the account and profile pages, <a href="%s">activate the WP User Manager WPML add-on</a>.', 'wp-user-manager' ),
 				esc_url( admin_url( 'plugins.php' ) )
 			);
+		} else {
+			$message = sprintf(
+				// translators: %s URL of the WPML add-on page
+				__( '<strong>WP User Manager:</strong> WPML is active. To translate custom fields, emails, and the account and profile pages, you need the <a href="%s" target="_blank">WP User Manager WPML add-on</a>.', 'wp-user-manager' ),
+				esc_url( self::ADDON_URL )
+			);
 		}
 
-		return sprintf(
-			// translators: %s URL of the WPML add-on page
-			__( '<strong>WP User Manager:</strong> WPML is active. To translate custom fields, emails, and the account and profile pages, you need the <a href="%s" target="_blank">WP User Manager WPML add-on</a>.', 'wp-user-manager' ),
-			esc_url( self::ADDON_URL )
-		);
+		if ( ! $this->has_wpml_requirements() ) {
+			$message .= ' ' . __( 'The add-on also needs the WPML String Translation and WPML Translation Management plugins.', 'wp-user-manager' );
+		}
+
+		return $message;
 	}
 
 	/**
