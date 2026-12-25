@@ -1409,12 +1409,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/WPUserManager/wp-notices.git",
-                "reference": "354550a63c7bdb85ae4eb73c7d551e699a451648"
+                "reference": "d834732dd250173f24297a8c934b3abfaa88a21c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WPUserManager/wp-notices/zipball/354550a63c7bdb85ae4eb73c7d551e699a451648",
-                "reference": "354550a63c7bdb85ae4eb73c7d551e699a451648",
+                "url": "https://api.github.com/repos/WPUserManager/wp-notices/zipball/d834732dd250173f24297a8c934b3abfaa88a21c",
+                "reference": "d834732dd250173f24297a8c934b3abfaa88a21c",
                 "shasum": ""
             },
             "require": {
