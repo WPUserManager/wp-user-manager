@@ -859,6 +859,9 @@ function wpum_carbon_fields_attachment_permission() {
  * request as logged out and wpum_carbon_fields_attachment_permission() refuses it. The
  * image and file fields then show no preview, even to an administrator.
  *
+ * The nonce goes only on the requests Carbon Fields makes: the attachment preview with
+ * just its type and value, and the association field's routes.
+ *
  * @return void
  */
 function wpum_carbon_fields_rest_nonce() {
@@ -868,6 +871,27 @@ function wpum_carbon_fields_rest_nonce() {
 			return;
 		}
 		if ( 0 !== options.url.indexOf( settings.root + 'carbon-fields/v1/' ) ) {
+			return;
+		}
+		var rest = options.url.slice( settings.root.length );
+		if ( -1 !== rest.indexOf( '#' ) ) {
+			return;
+		}
+		var cut   = rest.search( /[?&]/ );
+		var route = -1 === cut ? rest : rest.slice( 0, cut );
+		var query = -1 === cut ? '' : rest.slice( cut + 1 );
+		if ( 'carbon-fields/v1/attachment' === route ) {
+			if ( options.data ) {
+				return;
+			}
+			var keys = query.split( '&' ).map( function( pair ) {
+				return pair.split( '=' )[0];
+			} ).sort().join( '&' );
+			if ( 'type&value' !== keys ) {
+				return;
+			}
+		} else if ( '' !== query || -1 === [ 'carbon-fields/v1/association', 'carbon-fields/v1/association/', 'carbon-fields/v1/association/options' ].indexOf( route ) ) {
+			// The association field passes its arguments as data, which jQuery adds to the URL after this.
 			return;
 		}
 		jqXHR.setRequestHeader( 'X-WP-Nonce', settings.nonce );

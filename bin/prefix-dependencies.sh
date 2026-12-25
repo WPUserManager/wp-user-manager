@@ -36,6 +36,8 @@ php -d memory_limit=-1 ./php-scoper.phar add-prefix --no-interaction --force --o
         exit 1
     fi
 
+    php ./bin/patch-carbon-fields-attachment-url.php "version=$VERSION" || exit 1
+
     if ! grep -q "check_ajax_referer('carbon_fields_sidebar'" ./release/$VERSION/vendor-dist/htmlburger/carbon-fields/core/Libraries/Sidebar_Manager/Sidebar_Manager.php; then
         echo "Carbon Fields Sidebar_Manager capability patch did not apply" >&2
         exit 1

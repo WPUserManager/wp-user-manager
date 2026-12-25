@@ -33,7 +33,7 @@ class WPUM_Plugin_Updates {
 	 * Perform minor database upgrades without prompting the user.
 	 */
 	public function maybe_perform_minor_upgrades() {
-		if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+		if ( wp_doing_ajax() ) {
 			return;
 		}
 
@@ -74,6 +74,10 @@ class WPUM_Plugin_Updates {
 		// Also re-runs for sites already past 2.9.20, which skipped keys EDD reports as `inactive`.
 		if ( version_compare( $installed_version, '2.9.14', '>=' ) && version_compare( $installed_version, '2.9.26', '<' ) ) {
 			$this->upgrade_v2_9_26();
+		}
+
+		if ( version_compare( $installed_version, '2.10.14', '<' ) ) {
+			$this->upgrade_v2_10_14();
 		}
 
 		update_option( 'wpum_version', $latest_version );
@@ -195,6 +199,28 @@ class WPUM_Plugin_Updates {
 	protected function upgrade_v2_9_26() {
 		if ( ! wp_next_scheduled( 'wpum_reactivate_inactive_licenses' ) ) {
 			wp_schedule_single_event( time(), 'wpum_reactivate_inactive_licenses' );
+		}
+	}
+
+	/**
+	 * Upgrade 2.10.14
+	 *
+	 * Remove stored cover and avatar URLs that hold `&`, which an uploaded file's URL
+	 * doesn't. Earlier versions could save posted text there. The files are left alone.
+	 */
+	protected function upgrade_v2_10_14() {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off upgrade.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT user_id, meta_key FROM {$wpdb->usermeta} WHERE meta_key IN ( 'user_cover', 'current_user_avatar' ) AND meta_value LIKE %s",
+				'%' . $wpdb->esc_like( '&' ) . '%'
+			)
+		);
+
+		foreach ( $rows as $row ) {
+			delete_user_meta( (int) $row->user_id, $row->meta_key );
 		}
 	}
 

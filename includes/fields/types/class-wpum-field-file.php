@@ -72,6 +72,9 @@ class WPUM_Field_File extends WPUM_Field_Type {
 	/**
 	 * Gets the value of a posted file field.
 	 *
+	 * A file uploaded in this request is the value, with the url and path of that upload.
+	 * Without one, the value is the posted `current_<key>`: the file the form showed.
+	 *
 	 * @param string $key
 	 * @param array  $field
 	 *
@@ -80,23 +83,18 @@ class WPUM_Field_File extends WPUM_Field_Type {
 	 */
 	public function get_posted_field( $key, $field ) {
 		$file = $this->upload_file( $key, $field );
-		if ( ! $file ) {
-			$file = parent::get_posted_field( 'current_' . $key, $field );
-			// Reject array values from POST — only scalar (string URL) is valid.
-			if ( is_array( $file ) ) {
-				$file = '';
-			}
-		} elseif ( is_array( $file ) ) {
-			$current = parent::get_posted_field( 'current_' . $key, $field );
-			// Only merge scalar (string) current values. Array values from POST
-			// could inject arbitrary paths — reject them silently.
-			if ( is_array( $current ) ) {
-				$current = '';
-			}
-			if ( $current ) {
-				$file = array_filter( array_merge( $file, array( 'url' => $current ) ) );
-			}
+
+		// The form also posts the file it showed before, which a new upload replaces.
+		if ( $file ) {
+			return $file;
 		}
+
+		$file = parent::get_posted_field( 'current_' . $key, $field );
+		// Reject array values from POST — only scalar (string URL) is valid.
+		if ( is_array( $file ) ) {
+			$file = '';
+		}
+
 		return $file;
 	}
 
