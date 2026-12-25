@@ -134,6 +134,22 @@ class NoticeDismissTest extends WPUMTestCase {
 		$this->assertNotContains( self::NOTICE_ID, get_option( 'tdp_dismissed_notices', array() ) );
 	}
 
+	public function test_notice_without_a_cap_can_be_dismissed_by_any_user() {
+		$this->log_in_as( 'subscriber' );
+		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'cap' => '' ) );
+
+		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
+		$this->assertTrue( WPUM()->notices->is_dismissed( self::NOTICE_ID ) );
+	}
+
+	public function test_non_dismissible_notice_is_not_dismissed() {
+		$this->log_in_as( 'administrator' );
+		WPUM()->notices->register_notice( self::NOTICE_ID, 'warning', 'Test notice', array( 'dismissible' => false ) );
+
+		$this->assertSame( '0', $this->dismiss( self::NOTICE_ID ) );
+		$this->assertFalse( WPUM()->notices->is_dismissed( self::NOTICE_ID ) );
+	}
+
 	public function test_rejects_an_id_without_the_prefix() {
 		$this->log_in_as( 'administrator' );
 
