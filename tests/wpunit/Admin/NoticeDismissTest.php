@@ -144,19 +144,18 @@ class NoticeDismissTest extends WPUMTestCase {
 		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
 	}
 
-	public function test_notice_without_a_cap_is_dismissed_only_for_a_non_admin() {
+	public function test_global_notice_needs_manage_options_even_if_shown_to_everyone() {
 		$user_id = $this->log_in_as( 'subscriber' );
 		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'cap' => '' ) );
 
-		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
-		$this->assertContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
+		$this->assertSame( '0', $this->dismiss( self::NOTICE_ID ) );
 		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_globally() );
+		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
 	}
 
-	public function test_unregistered_notice_is_global_for_an_admin_and_personal_for_others() {
-		$subscriber = $this->log_in_as( 'subscriber' );
-		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
-		$this->assertContains( self::NOTICE_ID, $this->dismissed_by( $subscriber ) );
+	public function test_unregistered_notice_needs_manage_options() {
+		$this->log_in_as( 'subscriber' );
+		$this->assertSame( '0', $this->dismiss( self::NOTICE_ID ) );
 		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_globally() );
 
 		$this->log_in_as( 'administrator' );
@@ -165,28 +164,23 @@ class NoticeDismissTest extends WPUMTestCase {
 	}
 
 	public function test_user_scoped_notice_is_dismissed_for_that_user_only() {
-		$user_id = $this->log_in_as( 'administrator' );
-		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'scope' => 'user' ) );
+		$user_id = $this->log_in_as( 'subscriber' );
+		WPUM()->notices->register_notice(
+			self::NOTICE_ID,
+			'info',
+			'Test notice',
+			array(
+				'scope' => 'user',
+				'cap'   => 'read',
+			)
+		);
 
 		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
 		$this->assertContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
 		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_globally() );
-	}
 
-	public function test_restore_brings_back_a_notice_a_non_admin_dismissed() {
-		$editor = $this->log_in_as( 'editor' );
-		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'cap' => 'edit_posts' ) );
-
-		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
-		$this->assertContains( self::NOTICE_ID, $this->dismissed_by( $editor ) );
-
-		// Restored by someone else, as a plugin would.
-		$this->log_in_as( 'administrator' );
 		$this->assertTrue( WPUM()->notices->restore_notice( self::NOTICE_ID ) );
-
-		wp_set_current_user( $editor );
-		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_by( $editor ) );
-		$this->assertFalse( WPUM()->notices->is_dismissed( self::NOTICE_ID ) );
+		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
 	}
 
 	public function test_restore_works_with_no_user_logged_in() {
@@ -197,6 +191,23 @@ class NoticeDismissTest extends WPUMTestCase {
 		wp_set_current_user( 0 );
 		$this->assertTrue( WPUM()->notices->restore_notice( self::NOTICE_ID ) );
 		$this->assertFalse( WPUM()->notices->is_dismissed( self::NOTICE_ID ) );
+	}
+
+	public function test_dismiss_button_only_for_users_who_can_dismiss() {
+		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'cap' => '' ) );
+
+		$this->log_in_as( 'subscriber' );
+		ob_start();
+		WPUM()->notices->display();
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'Test notice', $html );
+		$this->assertStringNotContainsString( 'is-dismissible', $html );
+
+		$this->log_in_as( 'administrator' );
+		ob_start();
+		WPUM()->notices->display();
+		$html = ob_get_clean();
+		$this->assertStringContainsString( 'is-dismissible', $html );
 	}
 
 	public function test_non_dismissible_notice_is_not_dismissed() {
