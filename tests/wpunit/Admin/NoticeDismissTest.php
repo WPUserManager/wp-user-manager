@@ -173,6 +173,17 @@ class NoticeDismissTest extends WPUMTestCase {
 		$this->assertNotContains( self::NOTICE_ID, $this->dismissed_globally() );
 	}
 
+	public function test_restore_brings_back_a_notice_a_non_admin_dismissed() {
+		$user_id = $this->log_in_as( 'editor' );
+		WPUM()->notices->register_notice( self::NOTICE_ID, 'info', 'Test notice', array( 'cap' => 'edit_posts' ) );
+
+		$this->assertSame( '1', $this->dismiss( self::NOTICE_ID ) );
+		$this->assertContains( self::NOTICE_ID, $this->dismissed_by( $user_id ) );
+
+		$this->assertTrue( WPUM()->notices->restore_notice( self::NOTICE_ID ) );
+		$this->assertFalse( WPUM()->notices->is_dismissed( self::NOTICE_ID ) );
+	}
+
 	public function test_non_dismissible_notice_is_not_dismissed() {
 		$this->log_in_as( 'administrator' );
 		WPUM()->notices->register_notice( self::NOTICE_ID, 'warning', 'Test notice', array( 'dismissible' => false ) );
