@@ -375,6 +375,7 @@ if ( ! class_exists( 'WP_User_Manager' ) ) :
 				require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-admin-notices.php';
 				require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-user-table.php';
 				require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-addon-acf.php';
+				require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-addon-wpml.php';
 				require_once WPUM_PLUGIN_DIR . 'includes/admin/class-wpum-permalinks-settings.php';
 				require_once WPUM_PLUGIN_DIR . 'includes/fields/class-wpum-fields-editor.php';
 				require_once WPUM_PLUGIN_DIR . 'includes/forms/class-wpum-registration-forms-editor.php';

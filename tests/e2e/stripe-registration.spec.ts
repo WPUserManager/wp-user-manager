@@ -251,8 +251,8 @@ test.describe('Stripe Registration', () => {
 
     // Each execute() call resolves to a new token (e2e-token-1, e2e-token-2, ...) after a
     // delay, so a post that didn't wait for it would carry the stale token. With 'reject',
-    // execute() rejects instead.
-    async function stubRecaptcha(page: Page, mode: 'resolve' | 'reject') {
+    // execute() rejects instead, and with 'throw' it throws before returning a promise.
+    async function stubRecaptcha(page: Page, mode: 'resolve' | 'reject' | 'throw') {
       await page.addInitScript((mode) => {
         const w = window as any;
         w.__wpumRecaptchaCalls = [];
@@ -260,6 +260,9 @@ test.describe('Stripe Registration', () => {
           ready: (callback: () => void) => callback(),
           execute: (siteKey: string, options: { action: string }) => {
             w.__wpumRecaptchaCalls.push({ siteKey, action: options.action });
+            if (mode === 'throw') {
+              throw new Error('e2e: grecaptcha.execute threw');
+            }
             if (mode === 'reject') {
               return Promise.reject(new Error('e2e: grecaptcha.execute rejected'));
             }
@@ -365,6 +368,17 @@ test.describe('Stripe Registration', () => {
       await fillPaidRegistrationWithRecaptcha(page, registerPage);
 
       // The field keeps the token from page load, and the server decides.
+      expect(await submitAndCaptureToken(page)).toBe(STALE_TOKEN);
+      expect(await executeCalls(page)).toHaveLength(1);
+
+      await expectErrorAndButtonRestored(page);
+    });
+
+    test('an execute() that throws still posts the form', async ({ page, registerPage }) => {
+      await stubRecaptcha(page, 'throw');
+      await failRegistration(page);
+      await fillPaidRegistrationWithRecaptcha(page, registerPage);
+
       expect(await submitAndCaptureToken(page)).toBe(STALE_TOKEN);
       expect(await executeCalls(page)).toHaveLength(1);
 

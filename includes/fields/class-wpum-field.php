@@ -14,7 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The class that stores the DB field object.
+ *
+ * The add() method copies every argument onto the object, including keys such as metas.
  */
+#[\AllowDynamicProperties]
 class WPUM_Field {
 
 	/**
@@ -148,7 +151,7 @@ class WPUM_Field {
 			return;
 		}
 
-		if ( is_a( $_id_or_field, 'WPUM_Field' ) ) {
+		if ( $_id_or_field instanceof WPUM_Field ) {
 			$field = $_id_or_field;
 		} else {
 			$_id_or_field = intval( $_id_or_field );

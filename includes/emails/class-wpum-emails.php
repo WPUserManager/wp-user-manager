@@ -14,7 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * The class that handles sending templated emails.
+ *
+ * Callers set extra values such as user_login through __set().
  */
+#[\AllowDynamicProperties]
 class WPUM_Emails {
 
 	/**

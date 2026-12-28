@@ -197,24 +197,28 @@ class Account {
 		}
 
 		if ( ! isset( self::$owes_payment[ $user_id ] ) ) {
+			// Restored afterwards, not cleared, so a check nested inside another keeps the outer one guarded.
+			$was_checking           = self::$checking_payment;
 			self::$checking_payment = true;
 
-			$user = new User( $user_id );
-			$owes = $user->shouldBeSubscribed() ? ! $user->isSubscribed() : ! $user->isPaid();
+			try {
+				$user = new User( $user_id );
+				$owes = $user->shouldBeSubscribed() ? ! $user->isSubscribed() : ! $user->isPaid();
 
-			/**
-			 * Whether a user who registered on a paid form still owes a payment. A user who
-			 * owes is redirected to Billing, kept to read-only capabilities, refused on REST
-			 * and denied their WPUM access roles. Return false to exempt someone, for example
-			 * a role that doesn't need to pay. Only runs for users with a plan or the
-			 * payment-required marker; everyone else never owes.
-			 *
-			 * @param bool $owes Whether the user owes a payment.
-			 * @param User $user The user.
-			 */
-			$owes = (bool) apply_filters( 'wpum_stripe_user_owes_payment', $owes, $user );
-
-			self::$checking_payment = false;
+				/**
+				 * Whether a user who registered on a paid form still owes a payment. A user who
+				 * owes is redirected to Billing, kept to read-only capabilities, refused on REST
+				 * and denied their WPUM access roles. Return false to exempt someone, for example
+				 * a role that doesn't need to pay. Only runs for users with a plan or the
+				 * payment-required marker; everyone else never owes.
+				 *
+				 * @param bool $owes Whether the user owes a payment.
+				 * @param User $user The user.
+				 */
+				$owes = (bool) apply_filters( 'wpum_stripe_user_owes_payment', $owes, $user );
+			} finally {
+				self::$checking_payment = $was_checking;
+			}
 
 			self::$owes_payment[ $user_id ] = $owes;
 		}
@@ -261,7 +265,9 @@ class Account {
 	 * @return array
 	 */
 	public function withhold_unpaid_access_roles( $roles, $user ) {
-		if ( empty( $user->ID ) ) {
+		// While owes_payment() runs its filter, a callback that asks for the user's roles gets
+		// their real roles, as restrict_unpaid_capabilities() does for capabilities.
+		if ( self::$checking_payment || empty( $user->ID ) ) {
 			return $roles;
 		}
 

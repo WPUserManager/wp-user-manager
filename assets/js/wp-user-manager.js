@@ -1,4 +1,4 @@
-/*! WP User Manager - v2.10.7
+/*! WP User Manager - v2.10.11
  * https://wpusermanager.com
  * Copyright (c) 2026; * Licensed GPLv2+ */
 jQuery( function( $ ) {
@@ -174,7 +174,7 @@ jQuery( function( $ ) {
 				return true;
 			}
 
-			addBtn.attr( 'disabled', true );
+			addBtn.prop( 'disabled', true );
 
 			return repeater.length < parseInt( maxRows );
 		}

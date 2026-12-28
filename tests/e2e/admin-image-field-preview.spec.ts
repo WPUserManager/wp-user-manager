@@ -52,7 +52,31 @@ test.describe('Image field preview on Edit User screen', () => {
     );
     await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
 
-    expect((await attachmentResponse).status()).toBe(200);
+    const response = await attachmentResponse;
+    expect(response.status()).toBe(200);
+    expect((await response.request().allHeaders())['x-wp-nonce']).toBeTruthy();
     await expect(page.locator('.cf-file__name').filter({ hasText: /^e2e-cover.*\.jpg$/ })).toBeVisible();
+  });
+
+  test('sends a stored value holding & and = as one argument', async ({ page }) => {
+    const storedUrl = wpCli(`user meta get ${userId} user_cover`).trim().split('\n').pop()!.trim();
+    const value = `${storedUrl}?a=1&extra=1`;
+    wpCli(`user meta update ${userId} user_cover "${value}"`);
+
+    try {
+      await wpAdminLogin(page);
+
+      const attachmentRequest = page.waitForRequest((request) =>
+        request.url().includes('carbon-fields/v1/attachment')
+      );
+      await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+
+      const url = new URL((await attachmentRequest).url());
+      const keys = [...url.searchParams.keys()].filter((key) => key !== 'rest_route').sort();
+      expect(keys).toEqual(['type', 'value']);
+      expect(url.searchParams.get('value')).toBe(value);
+    } finally {
+      wpCli(`user meta update ${userId} user_cover "${storedUrl}"`);
+    }
   });
 });

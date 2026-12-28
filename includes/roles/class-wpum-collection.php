@@ -23,6 +23,13 @@ class WPUM_Collection {
 	protected $items = array();
 
 	/**
+	 * User counts per role, filled by wpum_get_role_user_count().
+	 *
+	 * @var array
+	 */
+	public $counts = array();
+
+	/**
 	 * Construct
 	 */
 	public function __construct() {

@@ -162,6 +162,67 @@ class UnpaidCapabilitiesTest extends WPUMTestCase {
 		remove_filter( 'wpum_stripe_user_owes_payment', $by_cap, 10 );
 	}
 
+	public function test_owes_payment_filter_can_check_access_roles_without_looping() {
+		$user_id  = $this->user_with_plan( 'author', 'one_time', false );
+		$by_roles = function ( $owes, $user ) {
+			// Asking for the user's access roles inside the filter must see their real roles.
+			return in_array( 'author', wpum_get_user_access_roles( get_userdata( $user->ID ) ), true ) ? false : $owes;
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $by_roles, 10, 2 );
+
+		try {
+			$this->assertFalse( $this->account->owes_payment( $user_id ) );
+
+			wp_set_current_user( $user_id );
+			$this->assertSame( array( 'author' ), wpum_get_user_access_roles() );
+		} finally {
+			remove_filter( 'wpum_stripe_user_owes_payment', $by_roles, 10 );
+		}
+	}
+
+	public function test_a_check_nested_in_the_filter_keeps_the_outer_check_guarded() {
+		$user_id  = $this->user_with_plan( 'author', 'one_time', false );
+		$other_id = $this->user_with_plan( 'author', 'one_time', false );
+		$nested   = function ( $owes, $user ) use ( $user_id, $other_id ) {
+			if ( $user->ID !== $user_id ) {
+				return $owes;
+			}
+
+			// Checking someone else first must not drop the guard for this user's own check.
+			$this->account->owes_payment( $other_id );
+
+			return user_can( $user->ID, 'edit_posts' ) ? false : $owes;
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $nested, 10, 2 );
+
+		try {
+			$this->assertFalse( $this->account->owes_payment( $user_id ) );
+			$this->assertTrue( $this->account->owes_payment( $other_id ) );
+		} finally {
+			remove_filter( 'wpum_stripe_user_owes_payment', $nested, 10 );
+		}
+	}
+
+	public function test_a_filter_that_throws_does_not_leave_restrictions_off() {
+		$user_id  = $this->user_with_plan( 'author', 'one_time', false );
+		$other_id = $this->user_with_plan( 'author', 'one_time', false );
+		$throws   = function () {
+			throw new \RuntimeException( 'filter failed' );
+		};
+		add_filter( 'wpum_stripe_user_owes_payment', $throws );
+
+		try {
+			$this->account->owes_payment( $user_id );
+			$this->fail( 'The filter should have thrown.' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertSame( 'filter failed', $e->getMessage() );
+		} finally {
+			remove_filter( 'wpum_stripe_user_owes_payment', $throws );
+		}
+
+		$this->assertFalse( user_can( $other_id, 'edit_posts' ), 'Another unpaid user is still restricted' );
+	}
+
 	public function test_unpaid_author_cannot_see_role_restricted_content() {
 		wp_set_current_user( $this->user_with_plan( 'author', 'one_time', false ) );
 

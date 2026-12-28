@@ -45,7 +45,7 @@ class WPUM_LoginForm extends WPUM_Elementor_Widget {
 	public function widget_controls() {
 		return array(
 			array(
-				'id'         => 'login_link',
+				'id'         => 'psw_link',
 				'attributes' => array(
 					'label'        => esc_html__( 'Show password recovery link', 'wp-user-manager' ),
 					'type'         => \Elementor\Controls_Manager::SWITCHER,
