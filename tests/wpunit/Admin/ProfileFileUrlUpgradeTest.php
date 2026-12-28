@@ -58,6 +58,9 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 			'dot'                => array( 'x&rest.route=/a' ),
 			'plus'               => array( 'x&rest+route=/a' ),
 			'bracket'            => array( 'x&rest[route=/a' ),
+			'tab in the key'     => array( "x&rest_rou\tte=/a" ),
+			'line break'         => array( "x&rest_\r\nroute=/a" ),
+			'semicolon'          => array( 'x;rest_route=/a' ),
 		);
 	}
 

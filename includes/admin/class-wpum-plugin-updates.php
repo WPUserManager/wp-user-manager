@@ -216,8 +216,9 @@ class WPUM_Plugin_Updates {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off upgrade.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key IN ( 'user_cover', 'current_user_avatar' ) AND meta_value LIKE %s",
-				'%' . $wpdb->esc_like( '&' ) . '%'
+				"SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key IN ( 'user_cover', 'current_user_avatar' ) AND ( meta_value LIKE %s OR meta_value LIKE %s )",
+				'%' . $wpdb->esc_like( '&' ) . '%',
+				'%' . $wpdb->esc_like( ';' ) . '%'
 			)
 		);
 
@@ -231,15 +232,19 @@ class WPUM_Plugin_Updates {
 	/**
 	 * Whether a value, added to a URL's query as it is, gives it a `rest_route` argument.
 	 *
-	 * PHP decodes the query before reading it, and reads `rest.route`, `rest route` and
-	 * `rest[route` as `rest_route` too.
+	 * Browsers drop tabs and line breaks from a URL before sending it. PHP decodes the
+	 * query before reading it, and reads `rest.route`, `rest route` and `rest[route` as
+	 * `rest_route` too.
 	 *
 	 * @param string $value
 	 *
 	 * @return bool
 	 */
 	protected function adds_rest_route( $value ) {
-		return (bool) preg_match( '/rest[\s._\[]route/i', urldecode( (string) $value ) );
+		$value = preg_replace( '/[\t\n\r]/', '', (string) $value );
+		$value = preg_replace( '/[\t\n\r]/', '', urldecode( $value ) );
+
+		return (bool) preg_match( '/rest[\s._\[]route/i', $value );
 	}
 
 	/**
