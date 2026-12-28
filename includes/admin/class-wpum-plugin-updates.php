@@ -205,8 +205,10 @@ class WPUM_Plugin_Updates {
 	/**
 	 * Upgrade 2.10.14
 	 *
-	 * Remove stored cover and avatar URLs that hold `&`, which an uploaded file's URL
-	 * doesn't. Earlier versions could save posted text there. The files are left alone.
+	 * Remove stored cover and avatar values that add a `rest_route` argument to a URL.
+	 * Earlier versions could save posted text there; no image URL has one. Other URLs with
+	 * query arguments, such as signed links from an offload plugin, are kept, and the
+	 * files are left alone.
 	 */
 	protected function upgrade_v2_10_14() {
 		global $wpdb;
@@ -214,14 +216,30 @@ class WPUM_Plugin_Updates {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off upgrade.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT user_id, meta_key FROM {$wpdb->usermeta} WHERE meta_key IN ( 'user_cover', 'current_user_avatar' ) AND meta_value LIKE %s",
+				"SELECT user_id, meta_key, meta_value FROM {$wpdb->usermeta} WHERE meta_key IN ( 'user_cover', 'current_user_avatar' ) AND meta_value LIKE %s",
 				'%' . $wpdb->esc_like( '&' ) . '%'
 			)
 		);
 
 		foreach ( $rows as $row ) {
-			delete_user_meta( (int) $row->user_id, $row->meta_key );
+			if ( $this->adds_rest_route( $row->meta_value ) ) {
+				delete_user_meta( (int) $row->user_id, $row->meta_key );
+			}
 		}
+	}
+
+	/**
+	 * Whether a value, added to a URL's query as it is, gives it a `rest_route` argument.
+	 *
+	 * PHP decodes the query before reading it, and reads `rest.route`, `rest route` and
+	 * `rest[route` as `rest_route` too.
+	 *
+	 * @param string $value
+	 *
+	 * @return bool
+	 */
+	protected function adds_rest_route( $value ) {
+		return (bool) preg_match( '/rest[\s._\[]route/i', urldecode( (string) $value ) );
 	}
 
 	/**
