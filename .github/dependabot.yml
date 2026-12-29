@@ -1,7 +1,8 @@
 # Dependabot for npm: security fixes only. Minor and patch updates are grouped
 # into one PR. Major updates get their own PRs, so a breaking one is less likely
 # to hold the rest up. Dependabot counts a 0.x to 0.y jump as minor even though
-# it can break, so the 0.x packages we've seen that on are kept out of the group.
+# it can break, so every 0.x package with an open alert like that (Dec 2026) is
+# kept out of the group. Add new ones as they turn up.
 # Routine version updates are off (open-pull-requests-limit: 0) because CI
 # doesn't build or test these npm packages, so a lockfile change can't be
 # checked automatically.
@@ -19,5 +20,17 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
-        exclude-patterns: ["axios", "websocket-driver"]
+        exclude-patterns:
+          - axios
+          - bl
+          - cookie
+          - decode-uri-component
+          - json-schema
+          - minimist
+          - send
+          - shelljs
+          - tmp
+          - tunnel-agent
+          - websocket-driver
+          - xml2js
         update-types: ["minor", "patch"]
