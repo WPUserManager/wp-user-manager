@@ -1,4 +1,6 @@
-# Dependabot for npm: security fixes only, grouped into one PR.
+# Dependabot for npm: security fixes only. Minor and patch updates are grouped
+# into one PR. Major updates get their own PRs, so a breaking one can't hold
+# the rest up.
 # Routine version updates are off (open-pull-requests-limit: 0) because CI
 # doesn't build or test these npm packages, so a lockfile change can't be
 # checked automatically.
@@ -16,3 +18,4 @@ updates:
       npm-security:
         applies-to: security-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
