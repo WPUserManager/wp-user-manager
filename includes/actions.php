@@ -1118,18 +1118,55 @@ function wpum_prevent_caching_form_pages() {
 add_action( 'template_redirect', 'wpum_prevent_caching_form_pages', 0 );
 
 /**
+ * Check that the current request was sent from the WordPress user screens.
+ *
+ * WordPress also fires profile_update and user_register for requests that have no nonce, such as
+ * registration and lost password on wp-login.php, so a submitted field can only be trusted with the
+ * nonce of the screen that shows it.
+ *
+ * @param int $user_id The user being saved.
+ *
+ * @return bool
+ */
+function wpum_is_user_screen_save( $user_id ) {
+	$nonces = array( '_wpnonce' => 'update-user_' . $user_id ); // Edit User.
+
+	// These two don't name a user, so they don't cover another user updated in the same request.
+	if ( 'profile_update' !== current_filter() ) {
+		$nonces['_wpnonce_create-user'] = 'create-user'; // Add New User.
+		$nonces['_wpnonce_add-user']    = 'add-user'; // Add Existing User, on multisite.
+	}
+
+	foreach ( $nonces as $field => $action ) {
+		if ( isset( $_POST[ $field ] ) && is_string( $_POST[ $field ] ) && wp_verify_nonce( sanitize_key( $_POST[ $field ] ), $action ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Get the roles submitted from the multiple user roles field.
+ *
+ * Only reads them from a save on the WordPress user screens: see wpum_is_user_screen_save().
  *
  * Carbon Fields compacts its fields into one array input by default, so the browser posts the
  * field as carbon_fields_compact_input[_wpum_user_roles]. A plain _wpum_user_roles is still read
  * when there is no compacted value.
  *
- * @return string|null Roles separated by "|", or null when the field wasn't submitted.
+ * @param int $user_id The user being saved.
+ *
+ * @return string|null Roles separated by "|", or null when the field wasn't submitted from a user screen.
  */
-function wpum_get_posted_user_roles() {
+function wpum_get_posted_user_roles( $user_id ) {
+	if ( ! wpum_is_user_screen_save( $user_id ) ) {
+		return null;
+	}
+
 	$compact_key = defined( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) ? constant( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) : 'carbon_fields_compact_input';
 
-	// phpcs:disable WordPress.Security.NonceVerification.Missing -- WordPress checks the user screen's nonce before profile_update and user_register.
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- wpum_is_user_screen_save() checks the user screen's nonce above.
 	if ( isset( $_POST[ $compact_key ]['_wpum_user_roles'] ) ) {
 		$roles = wp_unslash( $_POST[ $compact_key ]['_wpum_user_roles'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
 	} elseif ( isset( $_POST['_wpum_user_roles'] ) ) {
@@ -1157,7 +1194,7 @@ function wpum_action_profile_update( $user_id, $old_user_data = null ) {
 		return;
 	}
 
-	$roles = wpum_get_posted_user_roles();
+	$roles = wpum_get_posted_user_roles( $user_id );
 
 	if ( null !== $roles && current_user_can( 'promote_user', $user_id ) ) {
 
@@ -1175,7 +1212,16 @@ function wpum_action_profile_update( $user_id, $old_user_data = null ) {
 		$editable_roles = array_keys( get_editable_roles() );
 		$old_roles      = $old_user_data instanceof WP_User ? $old_user_data->roles : $user->roles;
 		$kept_roles     = array_diff( $old_roles, $editable_roles );
-		$wpum_roles     = array_values( array_unique( array_merge( $kept_roles, array_intersect( explode( '|', $roles ), $editable_roles ) ) ) );
+		$posted_roles   = array_intersect( explode( '|', $roles ), $editable_roles );
+
+		// A role the user already has can stay, but one above the current user can't be added.
+		foreach ( $posted_roles as $key => $role ) {
+			if ( ! in_array( $role, $old_roles, true ) && wpum_role_exceeds_current_user( $role ) ) {
+				unset( $posted_roles[ $key ] );
+			}
+		}
+
+		$wpum_roles = array_values( array_unique( array_merge( $kept_roles, $posted_roles ) ) );
 
 		wpum_update_roles( $wpum_roles, $user, $editable_roles );
 	}

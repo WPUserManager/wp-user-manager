@@ -563,6 +563,71 @@ function wpum_get_user_access_roles( $user = null ) {
 }
 
 /**
+ * Whether a role has a capability the current user doesn't have, when nothing else limits
+ * which roles they may give.
+ *
+ * WordPress lists every role in get_editable_roles() unless a plugin filters it, so
+ * without this a user who can promote users could give the administrator role to
+ * themselves or to another account they control. When a plugin does limit the list,
+ * its rules decide, as they do in WordPress, except for a role that can manage options:
+ * the plugin may only be hiding an unrelated role. Users who can manage options can already
+ * make every new user an administrator, and network user managers can on multisite,
+ * so they're exempt.
+ *
+ * @param string $role
+ *
+ * @return bool
+ */
+function wpum_role_exceeds_current_user( $role ) {
+	if ( current_user_can( 'manage_options' ) || ( is_multisite() && current_user_can( 'manage_network_users' ) ) ) {
+		return false;
+	}
+
+	if ( ! function_exists( 'get_editable_roles' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+	}
+
+	$role_object = get_role( $role );
+	if ( ! $role_object ) {
+		return true;
+	}
+
+	$caps = array_filter( $role_object->capabilities );
+
+	if ( ! empty( $caps['manage_options'] ) ) {
+		return true;
+	}
+
+	if ( array_diff_key( wp_roles()->roles, get_editable_roles() ) ) {
+		return false;
+	}
+
+	$user = wp_get_current_user();
+
+	foreach ( array_keys( $caps ) as $cap ) {
+		// The legacy user levels up to an editor's, which custom roles rarely have.
+		if ( preg_match( '/^level_[0-7]$/', $cap ) ) {
+			continue;
+		}
+
+		// What the user can do now, including what user_has_cap filters grant or deny.
+		if ( current_user_can( $cap ) ) {
+			continue;
+		}
+
+		// WordPress refuses these two whoever has them, unfiltered_html on multisite and manage_links
+		// while the link manager is off, so it's enough that the user's own roles include them.
+		if ( in_array( $cap, array( 'unfiltered_html', 'manage_links' ), true ) && ! empty( $user->allcaps[ $cap ] ) && in_array( 'do_not_allow', map_meta_cap( $cap, $user->ID ), true ) ) {
+			continue;
+		}
+
+		return true;
+	}
+
+	return false;
+}
+
+/**
  * @param array   $roles
  * @param WP_User $user
  * @param array   $remove_whitelist
