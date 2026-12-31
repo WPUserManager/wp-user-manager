@@ -265,6 +265,17 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $this->member )->roles ) );
 	}
 
+	public function test_the_posted_roles_cannot_be_read_without_a_nonce() {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'administrator' );
+
+		$this->assertNull( wpum_get_posted_user_roles( $this->member ) );
+
+		$_POST['_wpnonce'] = wp_create_nonce( 'update-user_' . $this->member );
+
+		$this->assertSame( 'administrator', wpum_get_posted_user_roles( $this->member ) );
+	}
+
 	public function test_a_nonce_for_another_user_is_not_accepted() {
 		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'administrator' );

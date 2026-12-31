@@ -1114,18 +1114,24 @@ function wpum_is_user_screen_save( $user_id ) {
 /**
  * Get the roles submitted from the multiple user roles field.
  *
- * Reads the request only: call wpum_is_user_screen_save() before using the value.
+ * Only reads them from a save on the WordPress user screens: see wpum_is_user_screen_save().
  *
  * Carbon Fields compacts its fields into one array input by default, so the browser posts the
  * field as carbon_fields_compact_input[_wpum_user_roles]. A plain _wpum_user_roles is still read
  * when there is no compacted value.
  *
- * @return string|null Roles separated by "|", or null when the field wasn't submitted.
+ * @param int $user_id The user being saved.
+ *
+ * @return string|null Roles separated by "|", or null when the field wasn't submitted from a user screen.
  */
-function wpum_get_posted_user_roles() {
+function wpum_get_posted_user_roles( $user_id ) {
+	if ( ! wpum_is_user_screen_save( $user_id ) ) {
+		return null;
+	}
+
 	$compact_key = defined( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) ? constant( 'WPUM\Carbon_Fields\COMPACT_INPUT_KEY' ) : 'carbon_fields_compact_input';
 
-	// phpcs:disable WordPress.Security.NonceVerification.Missing -- wpum_action_profile_update() checks the user screen's nonce first.
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- wpum_is_user_screen_save() checks the user screen's nonce above.
 	if ( isset( $_POST[ $compact_key ]['_wpum_user_roles'] ) ) {
 		$roles = wp_unslash( $_POST[ $compact_key ]['_wpum_user_roles'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized below.
 	} elseif ( isset( $_POST['_wpum_user_roles'] ) ) {
@@ -1153,11 +1159,7 @@ function wpum_action_profile_update( $user_id, $old_user_data = null ) {
 		return;
 	}
 
-	if ( ! wpum_is_user_screen_save( $user_id ) ) {
-		return;
-	}
-
-	$roles = wpum_get_posted_user_roles();
+	$roles = wpum_get_posted_user_roles( $user_id );
 
 	if ( null !== $roles && current_user_can( 'promote_user', $user_id ) ) {
 
