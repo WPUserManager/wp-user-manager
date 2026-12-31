@@ -125,6 +125,8 @@ class CarbonFieldsAssociationRouteTest extends WPUMTestCase {
 	 * Fields made with the unscoped class names can end up in WPUM's copy, through ensure_addon_class_alias().
 	 */
 	public function test_a_field_in_wpums_copy_is_still_answered_by_wpum() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
 		$post_id = self::factory()->post->create( array( 'post_title' => 'Association test post' ) );
 
 		$field     = \WPUM\Carbon_Fields\Field::make( 'association', 'wpum_test_association' );
