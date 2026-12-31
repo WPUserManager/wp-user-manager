@@ -208,6 +208,45 @@ test.describe('User Roles Multiselect', () => {
     expect(wpCli(`user get ${signup} --field=roles`).trim()).not.toContain('administrator');
   });
 
+  test('someone below an administrator cannot post a role above their own', async ({ page }) => {
+    const stamp = Date.now();
+    const manager = `roles_manager_${stamp}`;
+    const member = `roles_managed_${stamp}`;
+    const role = `e2e_manager_${stamp}`;
+
+    try {
+      wpCli(`role create ${role} "E2E Manager"`);
+      wpCli(`cap add ${role} read list_users edit_users promote_users`);
+      wpCli(`user create ${manager} ${manager}@example.com --user_pass=password123 --role=${role}`);
+      wpCli(`user create ${member} ${member}@example.com --user_pass=password123 --role=${role}`);
+      const userId = wpCli(`user get ${member} --field=ID`).trim();
+
+      await page.context().clearCookies();
+      await wpAdminLogin(page, manager, 'password123');
+      await page.goto(`/wp-admin/user-edit.php?user_id=${userId}`);
+      await expect(page.locator('#your-profile')).toBeVisible();
+
+      // Carbon Fields only shows the field to administrators, so add it to the form, which has a valid nonce.
+      await page.locator('#your-profile').evaluate((form, value) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'carbon_fields_compact_input[_wpum_user_roles]';
+        input.value = value;
+        form.appendChild(input);
+      }, `${role}|subscriber|administrator`);
+      await page.locator('#submit').click();
+      await expect(page.locator('#message')).toBeVisible({ timeout: 15000 });
+
+      // Subscriber shows the posted roles were read.
+      const roles = wpCli(`user get ${member} --field=roles`).trim();
+      expect(roles).toContain(role);
+      expect(roles).toContain('subscriber');
+      expect(roles).not.toContain('administrator');
+    } finally {
+      wpCli(`role delete ${role}`);
+    }
+  });
+
   test('WP role dropdown shows normally when multiple roles disabled', async ({ page }) => {
     wpCli('eval \'wpum_update_option("allow_multiple_user_roles", false);\'');
 

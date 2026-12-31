@@ -1175,7 +1175,16 @@ function wpum_action_profile_update( $user_id, $old_user_data = null ) {
 		$editable_roles = array_keys( get_editable_roles() );
 		$old_roles      = $old_user_data instanceof WP_User ? $old_user_data->roles : $user->roles;
 		$kept_roles     = array_diff( $old_roles, $editable_roles );
-		$wpum_roles     = array_values( array_unique( array_merge( $kept_roles, array_intersect( explode( '|', $roles ), $editable_roles ) ) ) );
+		$posted_roles   = array_intersect( explode( '|', $roles ), $editable_roles );
+
+		// A role the user already has can stay, but one above the current user can't be added.
+		foreach ( $posted_roles as $key => $role ) {
+			if ( ! in_array( $role, $old_roles, true ) && wpum_role_exceeds_current_user( $role ) ) {
+				unset( $posted_roles[ $key ] );
+			}
+		}
+
+		$wpum_roles = array_values( array_unique( array_merge( $kept_roles, $posted_roles ) ) );
 
 		wpum_update_roles( $wpum_roles, $user, $editable_roles );
 	}

@@ -327,4 +327,137 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 
 		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), get_userdata( $this->member )->roles );
 	}
+
+	/**
+	 * Drop the role limits from _setUp(): WordPress lists every role as editable unless a plugin filters it.
+	 */
+	protected function lift_role_limits() {
+		remove_all_filters( 'editable_roles' );
+	}
+
+	public function test_without_a_role_plugin_a_promoter_cannot_give_the_administrator_role() {
+		$this->lift_role_limits();
+		wp_set_current_user( $this->promoter );
+
+		$roles = $this->post_roles( $this->member, 'subscriber|administrator' );
+
+		$this->assertSame( array( 'subscriber' ), array_values( $roles ) );
+	}
+
+	public function test_without_a_role_plugin_a_promoter_cannot_give_themselves_the_administrator_role() {
+		$this->lift_role_limits();
+		wp_set_current_user( $this->promoter );
+
+		$roles = $this->post_roles( $this->promoter, 'promoter|administrator' );
+
+		$this->assertSame( array( 'promoter' ), array_values( $roles ) );
+		$this->assertFalse( user_can( $this->promoter, 'manage_options' ) );
+	}
+
+	public function test_without_a_role_plugin_a_new_user_does_not_get_a_role_above_the_promoter() {
+		$this->lift_role_limits();
+		wp_set_current_user( $this->promoter );
+		$_POST['carbon_fields_compact_input'] = array( '_wpum_user_roles' => 'subscriber|administrator' );
+		$_POST['_wpnonce_create-user']        = wp_create_nonce( 'create-user' );
+
+		$user_id = wp_insert_user(
+			array(
+				'user_login' => 'newcomer',
+				'user_email' => 'newcomer@example.com',
+				'user_pass'  => 'password',
+				'role'       => 'subscriber',
+			)
+		);
+
+		$this->assertSame( array( 'subscriber' ), array_values( get_userdata( $user_id )->roles ) );
+	}
+
+	public function test_without_a_role_plugin_a_role_above_the_promoter_that_the_user_has_stays() {
+		$this->lift_role_limits();
+		wp_set_current_user( $this->promoter );
+		get_userdata( $this->member )->add_role( 'editor' );
+
+		$roles = $this->post_roles( $this->member, 'subscriber|editor' );
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), $roles );
+	}
+
+	/**
+	 * The subscriber role has the legacy level_0 capability, which a custom role usually lacks.
+	 */
+	public function test_without_a_role_plugin_a_promoter_can_give_the_subscriber_role() {
+		$this->lift_role_limits();
+		wp_set_current_user( $this->promoter );
+		$this->assertFalse( current_user_can( 'level_0' ) );
+		$member = $this->factory()->user->create( array( 'role' => 'promoter' ) );
+
+		$roles = $this->post_roles( $member, 'promoter|subscriber' );
+
+		$this->assertEqualsCanonicalizing( array( 'promoter', 'subscriber' ), $roles );
+	}
+
+	/**
+	 * The editor role also has level_0 to level_7, which a custom role usually lacks.
+	 */
+	public function test_without_a_role_plugin_someone_with_an_editors_capabilities_can_give_the_editor_role() {
+		$this->lift_role_limits();
+		$this->become_a_promoting_editor();
+		$this->assertFalse( current_user_can( 'level_7' ) );
+
+		$roles = $this->post_roles( $this->member, 'subscriber|editor' );
+
+		$this->assertEqualsCanonicalizing( array( 'subscriber', 'editor' ), $roles );
+	}
+
+	/**
+	 * WordPress refuses unfiltered_html to everyone with DISALLOW_UNFILTERED_HTML, and to all but super admins on multisite.
+	 */
+	public function test_a_capability_wordpress_refuses_to_everyone_does_not_count_against_someone_who_has_it() {
+		$this->lift_role_limits();
+		$this->become_a_promoting_editor();
+		$refuse = function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $refuse, 10, 2 );
+		$this->assertFalse( current_user_can( 'unfiltered_html' ) );
+
+		$with_it = wpum_role_exceeds_current_user( 'editor' );
+		wp_get_current_user()->remove_cap( 'unfiltered_html' );
+		$without_it = wpum_role_exceeds_current_user( 'editor' );
+		remove_filter( 'map_meta_cap', $refuse, 10 );
+
+		$this->assertFalse( $with_it );
+		$this->assertTrue( $without_it );
+	}
+
+	/**
+	 * Give the current user everything an editor can do except the legacy levels, plus promote_users.
+	 */
+	protected function become_a_promoting_editor() {
+		$user = get_userdata( $this->promoter );
+		foreach ( array_keys( array_filter( get_role( 'editor' )->capabilities ) ) as $cap ) {
+			if ( 0 !== strpos( $cap, 'level_' ) ) {
+				$user->add_cap( $cap );
+			}
+		}
+		wp_set_current_user( 0 );
+		wp_set_current_user( $this->promoter );
+	}
+
+	/**
+	 * A plugin may only hide a role of its own, which doesn't make the administrator role fine to give.
+	 */
+	public function test_a_plugin_hiding_an_unrelated_role_does_not_let_a_promoter_give_the_administrator_role() {
+		$this->lift_role_limits();
+		add_filter( 'editable_roles', function ( $roles ) {
+			unset( $roles['author'] );
+
+			return $roles;
+		} );
+		wp_set_current_user( $this->promoter );
+
+		$roles = $this->post_roles( $this->member, 'subscriber|administrator' );
+
+		$this->assertSame( array( 'subscriber' ), array_values( $roles ) );
+	}
 }
