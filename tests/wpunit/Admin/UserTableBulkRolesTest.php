@@ -178,6 +178,17 @@ class UserTableBulkRolesTest extends WPUMTestCase {
 		$this->assertEqualsCanonicalizing( array( 'promoter', 'reader' ), $this->roles_of( $this->promoter ) );
 	}
 
+	/**
+	 * The subscriber role has the legacy level_0 capability, which a custom role usually lacks.
+	 */
+	public function test_without_a_role_plugin_a_promoter_can_add_the_subscriber_role() {
+		wp_set_current_user( $this->promoter );
+
+		$this->submit( 'add', 'subscriber', array( $this->promoter ) );
+
+		$this->assertEqualsCanonicalizing( array( 'promoter', 'subscriber' ), $this->roles_of( $this->promoter ) );
+	}
+
 	public function test_a_role_the_user_may_not_give_is_refused() {
 		$this->limit_editable_roles();
 		wp_set_current_user( $this->promoter );
