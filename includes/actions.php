@@ -811,6 +811,41 @@ function wpum_carbon_fields_rest_endpoints( $endpoints ) {
 add_filter( 'rest_endpoints', 'wpum_carbon_fields_rest_endpoints' );
 
 /**
+ * Leave Carbon Fields' association routes to other plugins and themes.
+ *
+ * Every copy of Carbon Fields registers the same REST routes, and WPUM's usually comes first,
+ * so it answered requests for fields in another plugin's or theme's copy, couldn't find the
+ * field and stopped with a fatal error. Without WPUM's handler the request goes to the next
+ * copy, or gets a 404 when there isn't one.
+ *
+ * WPUM has no association fields, and its scoped copy can't show them: listing the options
+ * needs WordPress's query classes, which the scoper prefixes.
+ *
+ * @param array $endpoints REST routes and their handlers.
+ *
+ * @return array
+ */
+function wpum_carbon_fields_association_endpoints( $endpoints ) {
+	foreach ( array( '/carbon-fields/v1/association', '/carbon-fields/v1/association/options' ) as $route ) {
+		if ( empty( $endpoints[ $route ] ) || ! is_array( $endpoints[ $route ] ) ) {
+			continue;
+		}
+
+		foreach ( $endpoints[ $route ] as $key => $handler ) {
+			// Handlers have numeric keys; the others are route options.
+			$callback = is_numeric( $key ) && isset( $handler['callback'] ) ? $handler['callback'] : null;
+
+			if ( is_array( $callback ) && $callback[0] instanceof \WPUM\Carbon_Fields\REST_API\Router ) {
+				unset( $endpoints[ $route ][ $key ] );
+			}
+		}
+	}
+
+	return $endpoints;
+}
+add_filter( 'rest_endpoints', 'wpum_carbon_fields_association_endpoints' );
+
+/**
  * Whether the current user may read an attachment's details through Carbon Fields.
  *
  * Reads the same input, in the same way, as the route's handler
