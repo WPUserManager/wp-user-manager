@@ -442,6 +442,26 @@ class ProfileRolesUpdateTest extends WPUMTestCase {
 	}
 
 	/**
+	 * A plugin may block one person from something their role allows.
+	 */
+	public function test_a_capability_blocked_for_this_user_counts_as_one_they_lack() {
+		$this->lift_role_limits();
+		$this->become_a_promoting_editor();
+		$user_id = $this->promoter;
+		$block   = function ( $caps, $cap, $for ) use ( $user_id ) {
+			return 'edit_others_posts' === $cap && $user_id === $for ? array( 'do_not_allow' ) : $caps;
+		};
+
+		$before = wpum_role_exceeds_current_user( 'editor' );
+		add_filter( 'map_meta_cap', $block, 10, 3 );
+		$blocked = wpum_role_exceeds_current_user( 'editor' );
+		remove_filter( 'map_meta_cap', $block, 10 );
+
+		$this->assertFalse( $before );
+		$this->assertTrue( $blocked );
+	}
+
+	/**
 	 * Give the current user everything an editor can do except the legacy levels, plus promote_users.
 	 */
 	protected function become_a_promoting_editor() {

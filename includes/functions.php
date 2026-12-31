@@ -615,9 +615,9 @@ function wpum_role_exceeds_current_user( $role ) {
 			continue;
 		}
 
-		// WordPress refuses some capabilities whoever has them, such as unfiltered_html on
-		// multisite, so for those it's enough that the user's own roles include it.
-		if ( ! empty( $user->allcaps[ $cap ] ) && in_array( 'do_not_allow', map_meta_cap( $cap, $user->ID ), true ) ) {
+		// WordPress refuses these two whoever has them, unfiltered_html on multisite and manage_links
+		// while the link manager is off, so it's enough that the user's own roles include them.
+		if ( in_array( $cap, array( 'unfiltered_html', 'manage_links' ), true ) && ! empty( $user->allcaps[ $cap ] ) && in_array( 'do_not_allow', map_meta_cap( $cap, $user->ID ), true ) ) {
 			continue;
 		}
 
