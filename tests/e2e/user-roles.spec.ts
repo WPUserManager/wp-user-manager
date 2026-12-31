@@ -181,6 +181,33 @@ test.describe('User Roles Multiselect', () => {
     expect(roles).not.toContain('subscriber');
   });
 
+  test('roles posted with a wp-login.php request are ignored', async ({ page }) => {
+    const signup = `roles_signup_${Date.now()}`;
+    const member = `roles_member_${Date.now()}`;
+    wpCli('option update users_can_register 1');
+    wpCli(`user create ${member} ${member}@example.com --user_pass=password123 --role=subscriber`);
+
+    // page.request sends the administrator's cookies, but these forms have no nonce.
+    await page.request.post('/wp-login.php?action=register', {
+      form: {
+        user_login: signup,
+        user_email: `${signup}@example.com`,
+        'carbon_fields_compact_input[_wpum_user_roles]': 'administrator',
+      },
+    });
+    await page.request.post('/wp-login.php?action=lostpassword', {
+      form: {
+        user_login: member,
+        'carbon_fields_compact_input[_wpum_user_roles]': 'administrator',
+      },
+    });
+
+    // The key shows the lost password request reached the user, so the role check means something.
+    expect(wpCli(`user get ${member} --field=user_activation_key`).trim()).not.toBe('');
+    expect(wpCli(`user get ${member} --field=roles`).trim()).toBe('subscriber');
+    expect(wpCli(`user get ${signup} --field=roles`).trim()).not.toContain('administrator');
+  });
+
   test('WP role dropdown shows normally when multiple roles disabled', async ({ page }) => {
     wpCli('eval \'wpum_update_option("allow_multiple_user_roles", false);\'');
 
