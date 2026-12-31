@@ -811,19 +811,22 @@ function wpum_carbon_fields_rest_endpoints( $endpoints ) {
 add_filter( 'rest_endpoints', 'wpum_carbon_fields_rest_endpoints' );
 
 /**
- * Leave Carbon Fields' association routes to other plugins and themes.
+ * Leave other plugins' association fields to the plugin that registered them.
  *
  * Every copy of Carbon Fields registers the same REST routes, and WPUM's usually comes first,
- * so it answered requests for association fields in another plugin's copy, couldn't find the
- * field and stopped with a fatal error. WPUM has no association fields, and its scoped copy
- * can't list their options. Without WPUM's handler the request goes to the next copy, or gets
- * a 404 when there isn't one.
+ * so it answered requests for fields in another plugin's or theme's copy, couldn't find the
+ * field and stopped with a fatal error. Without WPUM's handler the request goes to the next
+ * copy, or gets a 404 when there isn't one.
  *
  * @param array $endpoints REST routes and their handlers.
  *
  * @return array
  */
 function wpum_carbon_fields_association_endpoints( $endpoints ) {
+	if ( wpum_carbon_fields_has_requested_association() ) {
+		return $endpoints;
+	}
+
 	foreach ( array( '/carbon-fields/v1/association', '/carbon-fields/v1/association/options' ) as $route ) {
 		if ( empty( $endpoints[ $route ] ) || ! is_array( $endpoints[ $route ] ) ) {
 			continue;
@@ -842,6 +845,31 @@ function wpum_carbon_fields_association_endpoints( $endpoints ) {
 	return $endpoints;
 }
 add_filter( 'rest_endpoints', 'wpum_carbon_fields_association_endpoints' );
+
+/**
+ * Whether the requested association field is in WPUM's copy of Carbon Fields.
+ *
+ * WPUM has none of its own, but WP_User_Manager::ensure_addon_class_alias() can put another
+ * plugin's fields in WPUM's copy. Reads $_GET, as the routes' handlers do.
+ *
+ * @return bool
+ */
+function wpum_carbon_fields_has_requested_association() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.MissingUnslash, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Must match the handlers exactly, and is only compared with registered names.
+	if ( ! isset( $_GET['container_id'], $_GET['field_id'] ) || ! is_string( $_GET['container_id'] ) || ! is_string( $_GET['field_id'] ) ) {
+		return false;
+	}
+
+	// Carbon Fields throws an error when it's asked for a field before they're registered.
+	if ( ! class_exists( '\WPUM\Carbon_Fields\Helper\Helper' ) || ! did_action( 'carbon_fields_fields_registered' ) ) {
+		return false;
+	}
+
+	$field = \WPUM\Carbon_Fields\Helper\Helper::get_field( null, $_GET['container_id'], $_GET['field_id'] );
+	// phpcs:enable
+
+	return $field instanceof \WPUM\Carbon_Fields\Field\Association_Field;
+}
 
 /**
  * Whether the current user may read an attachment's details through Carbon Fields.

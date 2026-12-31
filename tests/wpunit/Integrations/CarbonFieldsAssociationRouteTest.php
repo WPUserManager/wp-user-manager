@@ -108,4 +108,38 @@ class CarbonFieldsAssociationRouteTest extends WPUMTestCase {
 		$this->assertSame( 200, $response->get_status() );
 		$this->assertSame( array( 'answered_by' => 'other plugin' ), $response->get_data() );
 	}
+
+	/**
+	 * @dataProvider routes
+	 */
+	public function test_malformed_field_names_are_not_found( $route ) {
+		$params = array(
+			'container_id' => array( 'a' ),
+			'field_id'     => array( 'b' ),
+		);
+
+		$this->assertSame( 404, $this->get( $route, $params )->get_status() );
+	}
+
+	/**
+	 * Fields made with the unscoped class names can end up in WPUM's copy, through ensure_addon_class_alias().
+	 */
+	public function test_a_field_in_wpums_copy_is_still_answered_by_wpum() {
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Association test post' ) );
+
+		$field     = \WPUM\Carbon_Fields\Field::make( 'association', 'wpum_test_association' );
+		$container = \WPUM\Carbon_Fields\Container::make( 'post_meta', 'wpum_test_association', 'WPUM association test' );
+		$container->add_fields( array( $field ) );
+
+		$this->register_second_copy( '/carbon-fields/v1/association' );
+
+		$response = $this->get( '/carbon-fields/v1/association', array(
+			'container_id' => $container->get_id(),
+			'field_id'     => $field->get_base_name(),
+			'options'      => $post_id . ':post:post',
+		) );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Association test post', $response->get_data()[0]['title'] );
+	}
 }
