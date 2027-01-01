@@ -195,7 +195,7 @@ class WPUM_Plugin_Updates {
 	/**
 	 * Convert a date saved before 2.9, in the site's date format, to Y-m-d.
 	 *
-	 * strtotime() alone reads 03/04/1990 as 4 March, and can't read 31/12/1990.
+	 * On its own, strtotime() reads 03/04/1990 as 4 March, and can't read 31/12/1990.
 	 *
 	 * @param string $value
 	 *
