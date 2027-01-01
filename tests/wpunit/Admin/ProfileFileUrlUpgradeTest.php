@@ -61,6 +61,9 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 			'tab in the key'     => array( "x&rest_rou\tte=/a" ),
 			'line break'         => array( "x&rest_\r\nroute=/a" ),
 			'semicolon'          => array( 'x;rest_route=/a' ),
+			'leading space'      => array( 'x&+rest_route=/a' ),
+			'encoded ampersand'  => array( 'x&amp;rest_route=/a' ),
+			'first argument'     => array( 'http://x/?rest_route=/a&b=c' ),
 		);
 	}
 
@@ -74,6 +77,16 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		$this->run_upgrade();
 
 		$this->assertSame( $cover, get_user_meta( $user_id, 'user_cover', true ) );
+		$this->assertSame( $avatar, get_user_meta( $user_id, 'current_user_avatar', true ) );
+	}
+
+	public function test_keeps_an_image_named_like_a_rest_route() {
+		$user_id = self::factory()->user->create();
+		$avatar  = 'https://cdn.example.org/forest_route.jpg?w=96&h=96&file=rest_route.jpg';
+		update_user_meta( $user_id, 'current_user_avatar', $avatar );
+
+		$this->run_upgrade();
+
 		$this->assertSame( $avatar, get_user_meta( $user_id, 'current_user_avatar', true ) );
 	}
 

@@ -276,7 +276,8 @@ class WPUM_Plugin_Updates {
 		$value = preg_replace( '/[\t\n\r]/', '', (string) $value );
 		$value = preg_replace( '/[\t\n\r]/', '', urldecode( $value ) );
 
-		return (bool) preg_match( '/rest[\s._\[]route/i', $value );
+		// Only at the start of an argument, so an image called forest_route.jpg is kept.
+		return (bool) preg_match( '/[?&;]\s*rest[\s._\[]route/i', $value );
 	}
 
 	/**
