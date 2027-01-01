@@ -8,7 +8,7 @@ Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
-Stable Tag: 2.10.15
+Stable Tag: 2.10.16
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -172,12 +172,17 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 
 == Changelog ==
 
+= 2.10.16 (1st January 2027) =
+
+- Security: WordPress's own registration form stays closed when site access is locked and site registration isn't allowed (thanks to heceheme for responsible disclosure)
+
 = 2.10.15 (31st December 2026) =
 
 - Security: The multiple roles field only saves from the WordPress user screens (thanks to Aaron at WellKnown for responsible disclosure)
 - Security: The multiple roles field and the bulk Add role action only give roles the current user is allowed to give
 - Fix: Post, term and user pickers from another plugin or theme that uses Carbon Fields no longer fail with a fatal error
 - Fix: Users with a custom role that can promote users can give the Subscriber role in bulk
+- Fix: Updating from before 2.10.14 no longer removes profile and cover image URLs that contain `&`, such as signed links from an offload plugin
 
 = 2.10.14 (28th December 2026) =
 
