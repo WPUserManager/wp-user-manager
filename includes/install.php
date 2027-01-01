@@ -190,9 +190,6 @@ function wpum_install_emails() {
  */
 function wpum_run_install() {
 
-	// Enable registrations on the site.
-	update_option( 'users_can_register', true );
-
 	// Store plugin installation date.
 	add_option( 'wpum_activation_date', strtotime( 'now' ) );
 
@@ -205,26 +202,31 @@ function wpum_run_install() {
 	// Install default pages
 	wpum_generate_pages();
 
-	// Add some default options.
-	wpum_update_option( 'login_method', 'username_email' );
-	wpum_update_option( 'email_template', 'default' );
-	wpum_update_option( 'from_email', get_option( 'admin_email' ) );
-	wpum_update_option( 'from_name', get_option( 'blogname' ) );
-	wpum_update_option( 'guests_can_view_profiles', true );
-	wpum_update_option( 'members_can_view_profiles', true );
-	wpum_update_option( 'roles_editor', true );
-
-	// Default form styles and email masking on new installs only, so reactivating doesn't change an existing site.
+	// Default settings on new installs only, so reactivating doesn't change an existing site.
 	if ( ! $current_version ) {
+		// Enable registrations on the site.
+		update_option( 'users_can_register', true );
+
+		// Setup permalinks for WPUM.
+		update_option( 'wpum_permalink', 'username' );
+
+		wpum_update_option( 'login_method', 'username_email' );
+		wpum_update_option( 'email_template', 'default' );
+		wpum_update_option( 'from_email', get_option( 'admin_email' ) );
+		wpum_update_option( 'from_name', get_option( 'blogname' ) );
+		wpum_update_option( 'guests_can_view_profiles', true );
+		wpum_update_option( 'members_can_view_profiles', true );
 		wpum_update_option( 'form_styles', true );
 		wpum_update_option( 'obfuscate_display_name_emails', true );
 	}
 
+	// The roles editor came in 2.4. A site reactivated with newer files skips that upgrade, as its version is set below.
+	if ( ! $current_version || version_compare( $current_version, '2.4', '<' ) ) {
+		wpum_update_option( 'roles_editor', true );
+	}
+
 	// Clear the permalinks.
 	flush_rewrite_rules();
-
-	// Setup permalinks for WPUM.
-	update_option( 'wpum_permalink', 'username' );
 
 	if ( ! $current_version ) {
 		update_option( 'v202_upgrade', true );
