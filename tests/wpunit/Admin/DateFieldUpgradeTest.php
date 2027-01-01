@@ -52,6 +52,20 @@ class DateFieldUpgradeTest extends WPUMTestCase {
 			'month name'        => array( 'F j, Y', 'March 4, 1990', '1990-03-04' ),
 			'already converted' => array( 'd/m/Y', '1990-04-03', '1990-04-03' ),
 			'not a date'        => array( 'd/m/Y', 'soon', 'soon' ),
+			'null byte'         => array( 'd/m/Y', "31/12/1990\0x", "31/12/1990\0x" ),
 		);
+	}
+
+	public function test_shows_a_date_it_cannot_read_as_saved() {
+		$type = new WPUM_Field_Datepicker();
+
+		$this->assertSame( '31/12/1990', $type->get_formatted_output( null, '31/12/1990' ) );
+	}
+
+	public function test_shows_a_date_in_the_sites_format() {
+		update_option( 'date_format', 'd/m/Y' );
+		$type = new WPUM_Field_Datepicker();
+
+		$this->assertSame( '31/12/1990', $type->get_formatted_output( null, '1990-12-31' ) );
 	}
 }

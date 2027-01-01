@@ -43,6 +43,13 @@ class WPUM_Field_Datepicker extends WPUM_Field_Type {
 	 * @return string
 	 */
 	public function get_formatted_output( $field, $value ) {
-		return date_i18n( apply_filters( 'wpum_field_datepicker_date_format', get_option( 'date_format' ) ), strtotime( $value ) );
+		$time = strtotime( $value );
+
+		// date_i18n() would show today's date.
+		if ( false === $time ) {
+			return esc_html( $value );
+		}
+
+		return date_i18n( apply_filters( 'wpum_field_datepicker_date_format', get_option( 'date_format' ) ), $time );
 	}
 }

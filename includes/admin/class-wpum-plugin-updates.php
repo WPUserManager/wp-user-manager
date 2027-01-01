@@ -202,6 +202,11 @@ class WPUM_Plugin_Updates {
 	 * @return string|false False when the value can't be read as a date.
 	 */
 	protected function convert_date( $value ) {
+		// createFromFormat() throws an error on a null byte.
+		if ( false !== strpos( $value, "\0" ) ) {
+			return false;
+		}
+
 		foreach ( array( 'Y-m-d', get_option( 'date_format' ) ) as $format ) {
 			$date = DateTime::createFromFormat( '!' . $format, $value );
 
