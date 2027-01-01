@@ -76,7 +76,8 @@ class WPUM_Plugin_Updates {
 			$this->upgrade_v2_9_26();
 		}
 
-		if ( version_compare( $installed_version, '2.10.14', '<' ) ) {
+		// Also re-runs for sites already past 2.10.14, which skipped it if the plugin was updated while inactive.
+		if ( version_compare( $installed_version, '2.10.17', '<' ) ) {
 			$this->upgrade_v2_10_14();
 		}
 

@@ -86,10 +86,13 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		$this->assertSame( 'Tom & Jerry&rest_route=/a', get_user_meta( $user_id, 'description', true ) );
 	}
 
-	public function test_runs_when_upgrading_from_an_earlier_version() {
+	/**
+	 * @dataProvider earlier_versions
+	 */
+	public function test_runs_when_upgrading_from_an_earlier_version( $version ) {
 		$user_id = self::factory()->user->create();
 		update_user_meta( $user_id, 'user_cover', 'x&rest_route=/a' );
-		update_option( 'wpum_version', '2.10.12' );
+		update_option( 'wpum_version', $version );
 
 		// wp-browser's Ajax test case defines DOING_AJAX for the rest of the run.
 		add_filter( 'wp_doing_ajax', '__return_false' );
@@ -98,5 +101,12 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		remove_filter( 'wp_doing_ajax', '__return_false' );
 
 		$this->assertSame( '', get_user_meta( $user_id, 'user_cover', true ) );
+	}
+
+	public function earlier_versions() {
+		return array(
+			'before the upgrade came in'    => array( '2.10.12' ),
+			'after it, when it was skipped' => array( '2.10.15' ),
+		);
 	}
 }
