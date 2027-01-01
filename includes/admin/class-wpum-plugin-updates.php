@@ -184,10 +184,41 @@ class WPUM_Plugin_Updates {
 				if ( empty( $result->meta_value ) ) {
 					continue;
 				}
-				$value = gmdate( 'Y-m-d', strtotime( $result->meta_value ) );
-				update_user_meta( $result->user_id, $meta_key, $value );
+				$value = $this->convert_date( $result->meta_value );
+				if ( $value ) {
+					update_user_meta( $result->user_id, $meta_key, $value );
+				}
 			}
 		}
+	}
+
+	/**
+	 * Convert a date saved before 2.9, in the site's date format, to Y-m-d.
+	 *
+	 * On its own, strtotime() reads 03/04/1990 as 4 March, and can't read 31/12/1990.
+	 *
+	 * @param string $value
+	 *
+	 * @return string|false False when the value can't be read as a date.
+	 */
+	protected function convert_date( $value ) {
+		// createFromFormat() throws an error on a null byte.
+		if ( false !== strpos( $value, "\0" ) ) {
+			return false;
+		}
+
+		foreach ( array( 'Y-m-d', get_option( 'date_format' ) ) as $format ) {
+			$date = DateTime::createFromFormat( '!' . $format, $value );
+
+			// An impossible date, such as 31/02, comes back as a different one.
+			if ( $date && $date->format( $format ) === $value ) {
+				return $date->format( 'Y-m-d' );
+			}
+		}
+
+		$time = strtotime( $value );
+
+		return false === $time ? false : gmdate( 'Y-m-d', $time );
 	}
 
 	/**
