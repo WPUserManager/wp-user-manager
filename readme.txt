@@ -8,7 +8,7 @@ Tested up to: 7.2
 Requires PHP: 7.4
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
-Stable Tag: 2.10.13
+Stable Tag: 2.10.16
 
 Registration forms, a frontend login form, user profiles and a member directory for WordPress. Add Stripe payments and content restriction.
 
@@ -171,6 +171,33 @@ Please note that using WPUM and the mentioned add-ons does NOT guarantee complia
 13. Login form.
 
 == Changelog ==
+
+= 2.10.16 (1st January 2027) =
+
+- Security: WordPress's own registration form stays closed when site access is locked and site registration isn't allowed (thanks to heceheme for responsible disclosure)
+
+= 2.10.15 (31st December 2026) =
+
+- Security: The multiple roles field only saves from the WordPress user screens (thanks to Aaron at WellKnown for responsible disclosure)
+- Security: The multiple roles field and the bulk Add role action only give roles the current user is allowed to give
+- Fix: Post, term and user pickers from another plugin or theme that uses Carbon Fields no longer fail with a fatal error
+- Fix: Users with a custom role that can promote users can give the Subscriber role in bulk
+- Fix: Updating from before 2.10.14 no longer removes profile and cover image URLs that contain `&`, such as signed links from an offload plugin
+
+= 2.10.14 (28th December 2026) =
+
+- Security: A new cover or profile picture upload saves only that file, and the image fields on the Edit User screen send their preview requests safely (thanks to Shu Takahashi for responsible disclosure)
+- Security: Dismissing an admin notice checks a security token and the user's permissions
+- New: Sites running WPML are pointed to the WPML add-on that translates fields, emails and the account and profile pages
+- Fix: Uploading a new cover or profile picture replaces the one already shown
+- Fix: Registration and account forms with a multiple-file field limited to certain file types no longer fail on PHP 8
+- Fix: An owes-payment filter that checks the user's roles no longer stops the page loading
+- Fix: Paid registration with reCAPTCHA v3 still submits when the site key is wrong or doesn't load
+- Fix: The Elementor Login Form widget's password recovery setting shows the "Lost your password?" link
+- Fix: Custom avatars that aren't square are cropped, not squashed, in wp-admin and the admin bar
+- Fix: The registration error for an unticked privacy policy or terms checkbox says which one
+- Tweak: The Settings page follows the admin colour scheme
+- Tweak: No deprecation notices on PHP 8.5 and 8.6 or from jQuery Migrate 3.6
 
 = 2.10.13 (19th December 2026) =
 

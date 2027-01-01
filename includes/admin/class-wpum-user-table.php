@@ -136,7 +136,7 @@ class WPUM_User_Table {
 
 		// Only a role this user may give, as WordPress checks on its own Change role action, and
 		// one that gives no capability they lack themselves.
-		if ( ! wpum_is_role_editable( $role ) || $this->role_exceeds_current_user( $role ) ) {
+		if ( ! wpum_is_role_editable( $role ) || wpum_role_exceeds_current_user( $role ) ) {
 			wp_die( esc_html__( 'Sorry, you are not allowed to give users that role.', 'wp-user-manager' ), 403 );
 		}
 
@@ -172,45 +172,6 @@ class WPUM_User_Table {
 		), 'users.php' ) );
 
 		exit;
-	}
-
-	/**
-	 * Whether a role has a capability the current user doesn't have, when nothing else limits
-	 * which roles they may give.
-	 *
-	 * WordPress lists every role in get_editable_roles() unless a plugin filters it, so
-	 * without this a user who can promote users could give the administrator role to
-	 * themselves or to another account they control. When a plugin does limit the list,
-	 * its rules decide, as they do in WordPress. Users who can manage options can already
-	 * make every new user an administrator, and network user managers can on multisite,
-	 * so they're exempt.
-	 *
-	 * @param string $role
-	 *
-	 * @return bool
-	 */
-	protected function role_exceeds_current_user( $role ) {
-		if ( current_user_can( 'manage_options' ) || ( is_multisite() && current_user_can( 'manage_network_users' ) ) ) {
-			return false;
-		}
-
-		if ( array_diff( array_keys( wp_roles()->roles ), wpum_get_editable_roles() ) ) {
-			return false;
-		}
-
-		$role_object = get_role( $role );
-		if ( ! $role_object ) {
-			return true;
-		}
-
-		// What the user can do now, including what user_has_cap filters grant or deny.
-		foreach ( array_keys( array_filter( $role_object->capabilities ) ) as $cap ) {
-			if ( ! current_user_can( $cap ) ) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	/**
