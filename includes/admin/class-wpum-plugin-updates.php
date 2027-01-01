@@ -76,7 +76,8 @@ class WPUM_Plugin_Updates {
 			$this->upgrade_v2_9_26();
 		}
 
-		if ( version_compare( $installed_version, '2.10.14', '<' ) ) {
+		// Also re-runs for sites already past 2.10.14, which skipped it if the plugin was updated while inactive.
+		if ( version_compare( $installed_version, '2.10.17', '<' ) ) {
 			$this->upgrade_v2_10_14();
 		}
 
@@ -275,7 +276,8 @@ class WPUM_Plugin_Updates {
 		$value = preg_replace( '/[\t\n\r]/', '', (string) $value );
 		$value = preg_replace( '/[\t\n\r]/', '', urldecode( $value ) );
 
-		return (bool) preg_match( '/rest[\s._\[]route/i', $value );
+		// Only at the start of an argument, so an image called forest_route.jpg is kept.
+		return (bool) preg_match( '/[?&;]\s*rest[\s._\[]route/i', $value );
 	}
 
 	/**

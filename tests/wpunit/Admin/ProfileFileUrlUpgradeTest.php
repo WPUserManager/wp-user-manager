@@ -61,6 +61,9 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 			'tab in the key'     => array( "x&rest_rou\tte=/a" ),
 			'line break'         => array( "x&rest_\r\nroute=/a" ),
 			'semicolon'          => array( 'x;rest_route=/a' ),
+			'leading space'      => array( 'x&+rest_route=/a' ),
+			'encoded ampersand'  => array( 'x&amp;rest_route=/a' ),
+			'first argument'     => array( 'http://x/?rest_route=/a&b=c' ),
 		);
 	}
 
@@ -77,6 +80,16 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		$this->assertSame( $avatar, get_user_meta( $user_id, 'current_user_avatar', true ) );
 	}
 
+	public function test_keeps_an_image_named_like_a_rest_route() {
+		$user_id = self::factory()->user->create();
+		$avatar  = 'https://cdn.example.org/forest_route.jpg?w=96&h=96&file=rest_route.jpg';
+		update_user_meta( $user_id, 'current_user_avatar', $avatar );
+
+		$this->run_upgrade();
+
+		$this->assertSame( $avatar, get_user_meta( $user_id, 'current_user_avatar', true ) );
+	}
+
 	public function test_leaves_other_meta_alone() {
 		$user_id = self::factory()->user->create();
 		update_user_meta( $user_id, 'description', 'Tom & Jerry&rest_route=/a' );
@@ -86,10 +99,13 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		$this->assertSame( 'Tom & Jerry&rest_route=/a', get_user_meta( $user_id, 'description', true ) );
 	}
 
-	public function test_runs_when_upgrading_from_an_earlier_version() {
+	/**
+	 * @dataProvider earlier_versions
+	 */
+	public function test_runs_when_upgrading_from_an_earlier_version( $version ) {
 		$user_id = self::factory()->user->create();
 		update_user_meta( $user_id, 'user_cover', 'x&rest_route=/a' );
-		update_option( 'wpum_version', '2.10.12' );
+		update_option( 'wpum_version', $version );
 
 		// wp-browser's Ajax test case defines DOING_AJAX for the rest of the run.
 		add_filter( 'wp_doing_ajax', '__return_false' );
@@ -98,5 +114,12 @@ class ProfileFileUrlUpgradeTest extends WPUMTestCase {
 		remove_filter( 'wp_doing_ajax', '__return_false' );
 
 		$this->assertSame( '', get_user_meta( $user_id, 'user_cover', true ) );
+	}
+
+	public function earlier_versions() {
+		return array(
+			'before the upgrade came in'    => array( '2.10.12' ),
+			'after it, when it was skipped' => array( '2.10.15' ),
+		);
 	}
 }
