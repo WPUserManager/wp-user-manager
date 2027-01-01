@@ -380,6 +380,82 @@ class PreventSiteAccessTest extends WPUMTestCase {
 		$this->assertNotNull( $this->visit( get_permalink( $this->register_page_id ) ) );
 	}
 
+	/**
+	 * Run what WordPress fires before its own registration form is shown or processed.
+	 *
+	 * @param array $query URL arguments.
+	 *
+	 * @return string|null Where the visitor was redirected, or null if registration went ahead.
+	 */
+	protected function start_wp_registration( $query = array() ) {
+		$_GET                = $query;
+		$this->redirected_to = null;
+
+		try {
+			do_action( 'login_form_register' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+		} catch ( RuntimeException $e ) {
+			if ( null === $this->redirected_to ) {
+				throw $e;
+			}
+		} finally {
+			$_GET = array();
+		}
+
+		return $this->redirected_to;
+	}
+
+	public function test_wp_registration_is_closed_while_the_site_is_locked() {
+		$this->assertSame( wp_login_url(), $this->start_wp_registration() );
+	}
+
+	public function test_override_does_not_open_wp_registration_on_a_locked_site() {
+		wpum_update_option( 'lock_wplogin', true );
+
+		try {
+			$this->assertSame( wp_login_url(), $this->start_wp_registration( array( 'wpum_override' => '1' ) ) );
+		} finally {
+			wpum_delete_option( 'lock_wplogin' );
+		}
+	}
+
+	public function test_site_access_filter_does_not_open_wp_registration() {
+		add_filter( 'wpum_prevent_entire_site_access', '__return_false' );
+
+		try {
+			$this->assertSame( wp_login_url(), $this->start_wp_registration() );
+		} finally {
+			remove_filter( 'wpum_prevent_entire_site_access', '__return_false' );
+		}
+	}
+
+	public function test_members_cannot_register_others_while_the_site_is_locked() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+
+		$this->assertSame( wp_login_url(), $this->start_wp_registration() );
+	}
+
+	public function test_backend_register_page_still_wins_on_a_locked_site() {
+		wpum_update_option( 'wp_login_signup_redirect', array( $this->page_id ) );
+
+		try {
+			$this->assertSame( get_permalink( $this->page_id ), $this->start_wp_registration() );
+		} finally {
+			wpum_delete_option( 'wp_login_signup_redirect' );
+		}
+	}
+
+	public function test_wp_registration_is_open_when_registration_is_allowed() {
+		wpum_update_option( 'lock_complete_site_allow_register', true );
+
+		$this->assertNull( $this->start_wp_registration() );
+	}
+
+	public function test_wp_registration_is_open_without_the_site_lock() {
+		wpum_delete_option( 'lock_complete_site' );
+
+		$this->assertNull( $this->start_wp_registration() );
+	}
+
 	public function test_query_vars_in_body_do_not_unlock_an_allowed_url() {
 		$home = home_url( '/' );
 		add_filter( 'wpum_prevent_entire_site_access_allowed_urls', function () use ( $home ) {
