@@ -44,6 +44,16 @@ class InstallSettingsTest extends WPUMTestCase {
 		parent::tearDown();
 	}
 
+	/**
+	 * Run the upgrades an admin page runs.
+	 */
+	protected function run_upgrades() {
+		// wp-browser's Ajax test case defines DOING_AJAX for the rest of the run.
+		add_filter( 'wp_doing_ajax', '__return_false' );
+		( new ReflectionClass( 'WPUM_Plugin_Updates' ) )->newInstanceWithoutConstructor()->maybe_perform_minor_upgrades();
+		remove_filter( 'wp_doing_ajax', '__return_false' );
+	}
+
 	public function test_reactivating_keeps_the_settings() {
 		update_option( 'wpum_version', '2.10.16' );
 
@@ -56,12 +66,17 @@ class InstallSettingsTest extends WPUMTestCase {
 		}
 	}
 
-	public function test_reactivating_after_an_update_from_before_2_4_turns_on_the_roles_editor() {
+	public function test_upgrades_run_after_reactivating_with_newer_files() {
 		update_option( 'wpum_version', '2.3' );
 
 		wpum_run_install();
+		$this->assertSame( '2.3', get_option( 'wpum_version' ) );
 
+		$this->run_upgrades();
+
+		// The 2.4 upgrade turns on the roles editor.
 		$this->assertTrue( (bool) wpum_get_option( 'roles_editor' ) );
+		$this->assertSame( WPUM_VERSION, get_option( 'wpum_version' ) );
 		$this->assertFalse( (bool) get_option( 'users_can_register' ) );
 	}
 
@@ -75,5 +90,6 @@ class InstallSettingsTest extends WPUMTestCase {
 		$this->assertSame( 'username_email', wpum_get_option( 'login_method' ) );
 		$this->assertTrue( (bool) wpum_get_option( 'guests_can_view_profiles' ) );
 		$this->assertTrue( (bool) wpum_get_option( 'roles_editor' ) );
+		$this->assertSame( WPUM_VERSION, get_option( 'wpum_version' ) );
 	}
 }

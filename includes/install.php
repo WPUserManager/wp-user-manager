@@ -218,10 +218,6 @@ function wpum_run_install() {
 		wpum_update_option( 'members_can_view_profiles', true );
 		wpum_update_option( 'form_styles', true );
 		wpum_update_option( 'obfuscate_display_name_emails', true );
-	}
-
-	// The roles editor came in 2.4. A site reactivated with newer files skips that upgrade, as its version is set below.
-	if ( ! $current_version || version_compare( $current_version, '2.4', '<' ) ) {
 		wpum_update_option( 'roles_editor', true );
 	}
 
@@ -252,8 +248,11 @@ function wpum_run_install() {
 
 	wpum_install_emails();
 
-	// Update current version.
-	update_option( 'wpum_version', WPUM_VERSION );
+	// On an existing site the upgrades set the version, once they've run on the next admin page. Setting it here
+	// would skip them when the plugin was updated while it was inactive.
+	if ( ! $current_version ) {
+		update_option( 'wpum_version', WPUM_VERSION );
+	}
 
 	// Add the transient to redirect.
 	set_transient( '_wpum_activation_redirect', true, 30 );
