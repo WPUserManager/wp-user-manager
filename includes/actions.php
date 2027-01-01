@@ -717,6 +717,30 @@ if ( wpum_get_option( 'lock_complete_site' ) ) {
 }
 
 /**
+ * Refuse WordPress's own registration form while the site is locked to visitors.
+ *
+ * Runs on the action wp-login.php has settled on, so neither wpum_override nor an
+ * action sent in the request body gets around it.
+ *
+ * Leaves out the wpum_prevent_entire_site_access filter on purpose: it opens URLs
+ * to visitors, and only "Allow site registration" may open registration. Logged in
+ * members are refused too, as WordPress would let them register other people.
+ *
+ * Runs after wpum_restrict_wp_registration(), so a Backend Register page still wins.
+ *
+ * @return void
+ */
+function wpum_prevent_wp_registration_on_locked_site() {
+	if ( ! wpum_get_option( 'lock_complete_site' ) || wpum_get_option( 'lock_complete_site_allow_register' ) ) {
+		return;
+	}
+
+	wp_safe_redirect( wp_login_url() );
+	exit();
+}
+add_action( 'login_form_register', 'wpum_prevent_wp_registration_on_locked_site', 11 );
+
+/**
  * Whether the main query is serving the content at a URL the site lock leaves open,
  * rather than content picked by query variables in the request body.
  *
