@@ -81,3 +81,6 @@
 }
 
 /*# sourceMappingURL=licensing.css.map */
+.wpum-license-hidden {
+  display: none !important;
+}
